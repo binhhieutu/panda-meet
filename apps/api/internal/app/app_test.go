@@ -1,10 +1,12 @@
 package app
 
 import (
+	"bytes"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/binhhieutu/panda-meet/apps/api/internal/config"
@@ -57,5 +59,23 @@ func TestRouterSetsRequestIDHeader(t *testing.T) {
 
 	if rec.Header().Get("X-Request-Id") == "" {
 		t.Fatal("X-Request-Id header is empty")
+	}
+}
+
+func TestRouterLogsRequestID(t *testing.T) {
+	var logBuffer bytes.Buffer
+	router := NewRouter(testConfig(), slog.New(slog.NewTextHandler(&logBuffer, nil)))
+	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	req.Header.Set("X-Request-Id", "req-123")
+	rec := httptest.NewRecorder()
+
+	router.ServeHTTP(rec, req)
+
+	logOutput := logBuffer.String()
+	if !strings.Contains(logOutput, "request_id") {
+		t.Fatalf("log output missing request_id field: %q", logOutput)
+	}
+	if !strings.Contains(logOutput, "req-123") {
+		t.Fatalf("log output missing request id value: %q", logOutput)
 	}
 }
