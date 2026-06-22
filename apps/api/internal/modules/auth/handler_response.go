@@ -3,6 +3,7 @@ package auth
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 
 	platformauth "github.com/binhhieutu/panda-meet/apps/api/internal/platform/auth"
@@ -38,6 +39,10 @@ type sessionResponse struct {
 func decodeJSON(r *http.Request, dst any) error {
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(dst); err != nil {
+		return errBadRequest
+	}
+	var extra any
+	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
 		return errBadRequest
 	}
 	return nil

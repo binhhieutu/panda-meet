@@ -126,6 +126,26 @@ func TestHandlerMalformedJSONReturnsBadRequest(t *testing.T) {
 	assertError(t, rec, http.StatusBadRequest, "bad_request")
 }
 
+func TestHandlerTrailingJSONReturnsBadRequestWithoutCallingService(t *testing.T) {
+	cases := []string{
+		`{"refresh_token":"old"} garbage`,
+		`{"refresh_token":"old"} {"refresh_token":"next"}`,
+	}
+	for _, body := range cases {
+		service := &fakeAuthService{}
+		handler := NewHandler(service, testTokenMaker(t))
+		req := httptest.NewRequest(http.MethodPost, "/api/auth/refresh", strings.NewReader(body))
+		rec := httptest.NewRecorder()
+
+		handler.ServeHTTP(rec, req)
+
+		assertError(t, rec, http.StatusBadRequest, "bad_request")
+		if service.refreshToken != "" {
+			t.Fatalf("Refresh() token = %q, want service not called", service.refreshToken)
+		}
+	}
+}
+
 func TestHandlerMapsServiceErrors(t *testing.T) {
 	cases := []struct {
 		err    error
