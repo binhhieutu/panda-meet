@@ -1,19 +1,24 @@
 # Panda Meet Foundation Runbook
 
-## Local API
+## Prerequisites
 
-This shell currently does not have `go` on `PATH`. Use the portable Go toolchain by prepending `C:\Users\hieuPC\AppData\Local\Temp\codex-go-toolchain\go\bin` before running API commands.
+- Go 1.26 installed and available on `PATH`.
+- Docker installed with the Compose plugin and a running Docker daemon.
+- PowerShell on Windows for the local smoke script.
+- Optional: `make` installed if using the Makefile convenience targets.
+
+## Local API
 
 Run tests:
 
 ```powershell
-rtk powershell -NoProfile -Command '$env:Path = "C:\Users\hieuPC\AppData\Local\Temp\codex-go-toolchain\go\bin;" + $env:Path; Set-Location apps/api; go test -count=1 ./...'
+rtk powershell -NoProfile -Command "Set-Location apps/api; go test -count=1 ./..."
 ```
 
 Run the API directly:
 
 ```powershell
-rtk powershell -NoProfile -Command '$env:Path = "C:\Users\hieuPC\AppData\Local\Temp\codex-go-toolchain\go\bin;" + $env:Path; $env:APP_ENV="local"; $env:HTTP_ADDR=":8080"; $env:PUBLIC_URL="http://127.0.0.1:8080"; $env:DATABASE_URL="postgres://postgres:postgres@localhost:5433/panda_meet?sslmode=disable"; $env:REDIS_URL="redis://localhost:6380/0"; $env:JWT_SECRET="local-dev-secret-change-me-32-chars"; Set-Location apps/api; go run ./cmd/api'
+rtk powershell -NoProfile -Command '$env:APP_ENV="local"; $env:HTTP_ADDR=":8080"; $env:PUBLIC_URL="http://127.0.0.1:8080"; $env:DATABASE_URL="postgres://postgres:postgres@localhost:5433/panda_meet?sslmode=disable"; $env:REDIS_URL="redis://localhost:6380/0"; $env:JWT_SECRET="local-dev-secret-change-me-32-chars"; Set-Location apps/api; go run ./cmd/api'
 ```
 
 Smoke test:
@@ -26,7 +31,7 @@ The smoke script defaults to `http://127.0.0.1:8080`. Set `PANDA_API_URL` to poi
 
 ## Docker Foundation
 
-This shell currently does not have `docker` or `make` on `PATH`, so the direct `rtk docker ...` and Makefile commands require those tools to be installed or exposed first.
+Docker commands require a running Docker daemon and the Docker Compose plugin.
 
 Validate Compose:
 
@@ -55,7 +60,9 @@ The Compose stack binds service ports to loopback only (`127.0.0.1`):
 
 OpenObserve uses the pinned image `public.ecr.aws/zinclabs/openobserve:v0.90.3`.
 
-OpenObserve credentials:
+Local-only OpenObserve development credentials:
+
+Replace these values for any shared, remote, or non-local environment; do not reuse them outside local development.
 
 - Email: `admin@panda.local`
 - Password: `PandaMeet123!`
