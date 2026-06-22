@@ -97,20 +97,33 @@ func TestRequestIDMiddlewareReplacesTooLongIncomingID(t *testing.T) {
 	}
 }
 
-func TestNewRequestIDFallbackIsUnique(t *testing.T) {
+func TestRequestIDMiddlewareFailsWhenRequestIDGenerationFails(t *testing.T) {
 	originalReader := randomReader
 	randomReader = failingReader{}
 	t.Cleanup(func() {
 		randomReader = originalReader
 	})
+	called := false
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	})
 
-	first := newRequestID()
-	second := newRequestID()
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
 
-	assertSafeRequestID(t, first)
-	assertSafeRequestID(t, second)
-	if first == second {
-		t.Fatalf("fallback request ids are not unique: %q", first)
+	RequestIDMiddleware(next).ServeHTTP(rec, req)
+
+	if called {
+		t.Fatal("next handler was called after request id generation failed")
+	}
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
+	}
+	if rec.Header().Get("X-Request-Id") != "" {
+		t.Fatalf("request id header = %q, want empty", rec.Header().Get("X-Request-Id"))
+	}
+	if !strings.Contains(rec.Body.String(), "request_id_unavailable") {
+		t.Fatalf("body = %q, want request_id_unavailable", rec.Body.String())
 	}
 }
 
@@ -118,29 +131,4 @@ type failingReader struct{}
 
 func (failingReader) Read([]byte) (int, error) {
 	return 0, errors.New("random reader failed")
-}
-
-func assertSafeRequestID(t *testing.T, requestID string) {
-	t.Helper()
-	if requestID == "" {
-		t.Fatal("request id is empty")
-	}
-	if len(requestID) > 128 {
-		t.Fatalf("request id length = %d, want <= 128", len(requestID))
-	}
-	for _, ch := range requestID {
-		if !isSafeRequestIDChar(ch) {
-			t.Fatalf("request id %q contains unsafe char %q", requestID, ch)
-		}
-	}
-}
-
-func isSafeRequestIDChar(ch rune) bool {
-	return ch >= 'a' && ch <= 'z' ||
-		ch >= 'A' && ch <= 'Z' ||
-		ch >= '0' && ch <= '9' ||
-		ch == '.' ||
-		ch == '_' ||
-		ch == ':' ||
-		ch == '-'
 }

@@ -6,10 +6,7 @@ import (
 	"encoding/hex"
 	"io"
 	"net/http"
-	"strconv"
 	"strings"
-	"sync/atomic"
-	"time"
 )
 
 const (
@@ -20,15 +17,23 @@ const (
 type requestIDKey struct{}
 
 var (
-	randomReader             io.Reader = rand.Reader
-	fallbackRequestIDCounter uint64
+	randomReader io.Reader = rand.Reader
 )
 
 func RequestIDMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requestID := strings.TrimSpace(r.Header.Get(requestIDHeader))
 		if !isValidRequestID(requestID) {
-			requestID = newRequestID()
+			var err error
+			requestID, err = newRequestID()
+			if err != nil {
+				WriteError(w, Error{
+					Status:  http.StatusInternalServerError,
+					Code:    "request_id_unavailable",
+					Message: "request id generation failed",
+				})
+				return
+			}
 		}
 		w.Header().Set(requestIDHeader, requestID)
 		ctx := context.WithValue(r.Context(), requestIDKey{}, requestID)
@@ -41,12 +46,12 @@ func RequestIDFromContext(ctx context.Context) string {
 	return requestID
 }
 
-func newRequestID() string {
+func newRequestID() (string, error) {
 	var b [16]byte
 	if _, err := io.ReadFull(randomReader, b[:]); err != nil {
-		return fallbackRequestID()
+		return "", err
 	}
-	return hex.EncodeToString(b[:])
+	return hex.EncodeToString(b[:]), nil
 }
 
 func isValidRequestID(requestID string) bool {
@@ -69,9 +74,4 @@ func isValidRequestIDByte(ch byte) bool {
 		ch == '_' ||
 		ch == ':' ||
 		ch == '-'
-}
-
-func fallbackRequestID() string {
-	counter := atomic.AddUint64(&fallbackRequestIDCounter, 1)
-	return "request-id-" + strconv.FormatInt(time.Now().UnixNano(), 10) + "-" + strconv.FormatUint(counter, 10)
 }

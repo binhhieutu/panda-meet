@@ -75,5 +75,24 @@ func (m *TokenMaker) VerifyAccessToken(raw string) (AccessClaims, error) {
 	if !token.Valid {
 		return AccessClaims{}, ErrInvalidToken
 	}
+	if err := claims.validate(); err != nil {
+		return AccessClaims{}, fmt.Errorf("%w: %v", ErrInvalidToken, err)
+	}
 	return *claims, nil
+}
+
+func (c AccessClaims) validate() error {
+	if c.UserID == "" {
+		return errors.New("user id claim is required")
+	}
+	if c.WorkspaceID == "" {
+		return errors.New("workspace id claim is required")
+	}
+	if c.Email == "" {
+		return errors.New("email claim is required")
+	}
+	if c.Subject != c.UserID {
+		return errors.New("subject must match user id")
+	}
+	return nil
 }
