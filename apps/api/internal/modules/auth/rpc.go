@@ -10,6 +10,7 @@ import (
 	meetv1 "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1"
 	"github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1/meetv1connect"
 	platformauth "github.com/binhhieutu/panda-meet/apps/api/internal/platform/auth"
+	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/rpcauth"
 	"github.com/google/uuid"
 )
 
@@ -71,19 +72,11 @@ func (h *rpcHandler) Logout(ctx context.Context, req *connect.Request[meetv1.Log
 }
 
 func (h *rpcHandler) Me(ctx context.Context, req *connect.Request[meetv1.MeRequest]) (*connect.Response[meetv1.MeResponse], error) {
-	rawToken, ok := bearerToken(req.Header().Get("Authorization"))
-	if !ok {
-		return nil, mapRPCError(ErrUnauthorized)
-	}
-	claims, err := h.tokenMaker.VerifyAccessToken(rawToken)
+	claims, err := rpcauth.Authenticate(req.Header(), h.tokenMaker)
 	if err != nil {
-		return nil, mapRPCError(ErrUnauthorized)
+		return nil, err
 	}
-	userID, err := uuid.Parse(claims.UserID)
-	if err != nil {
-		return nil, mapRPCError(ErrUnauthorized)
-	}
-	user, err := h.service.Me(ctx, userID)
+	user, err := h.service.Me(ctx, claims.UserID)
 	if err != nil {
 		return nil, mapRPCError(err)
 	}
