@@ -67,6 +67,22 @@ Replace these values for any shared, remote, or non-local environment; do not re
 - Email: `admin@panda.local`
 - Password: `PandaMeet123!`
 
+## Seed Demo Data
+
+After migrations are applied, seed the demo workspace and users:
+
+```powershell
+rtk make panda-seed
+```
+
+Demo users:
+
+- `alice@panda.test`
+- `bob@panda.test`
+- `charlie@panda.test`
+
+Password: `PandaMeet123!`
+
 ## Current Slice
 
-This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, and fit into a loopback-bound local Compose foundation with PostgreSQL, Redis, and OpenObserve. It intentionally stops at the foundation layer and does not add database migrations, ConnectRPC, LiveKit, MinIO, or a web app.
+This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo data, and fit into a loopback-bound local Compose foundation with PostgreSQL, Redis, and OpenObserve. It intentionally stops before ConnectRPC, LiveKit, MinIO, or a web app.
