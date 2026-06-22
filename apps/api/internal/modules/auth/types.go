@@ -27,6 +27,7 @@ type User struct {
 	DisplayName  string
 	PasswordHash string
 	Role         string
+	Active       bool
 }
 
 // RefreshToken is the persisted refresh-token projection used by the auth service.

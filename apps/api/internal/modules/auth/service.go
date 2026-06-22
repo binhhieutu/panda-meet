@@ -61,6 +61,9 @@ func (s *Service) Login(ctx context.Context, input LoginInput) (Session, error) 
 		}
 		return Session{}, err
 	}
+	if !user.Active {
+		return Session{}, ErrInvalidCredentials
+	}
 	if err := platformauth.VerifyPassword(user.PasswordHash, input.Password); err != nil {
 		return Session{}, ErrInvalidCredentials
 	}

@@ -18,7 +18,6 @@ type fakeStore struct {
 	users      map[uuid.UUID]User
 	tokens     map[uuid.UUID]*RefreshToken
 	tokenOrder []uuid.UUID
-	now        time.Time
 }
 
 func newFakeStore(t *testing.T) *fakeStore {
@@ -26,7 +25,6 @@ func newFakeStore(t *testing.T) *fakeStore {
 	return &fakeStore{
 		users:  make(map[uuid.UUID]User),
 		tokens: make(map[uuid.UUID]*RefreshToken),
-		now:    time.Date(2026, 6, 22, 12, 0, 0, 0, time.UTC),
 	}
 }
 
@@ -91,6 +89,7 @@ func (s *fakeStore) addUser(t *testing.T, email string, password string) User {
 		DisplayName:  "Alice Panda",
 		PasswordHash: hash,
 		Role:         "owner",
+		Active:       true,
 	}
 	s.users[user.ID] = user
 	return user
