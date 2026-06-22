@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"database/sql"
 	"testing"
 	"time"
 
@@ -55,8 +54,4 @@ func expectRefreshTokenRows() *sqlmock.Rows {
 		"replaced_by_token_id",
 		"created_at",
 	})
-}
-
-func nullTime() sql.NullTime {
-	return sql.NullTime{}
 }
