@@ -17,27 +17,35 @@ type fakeAuthService struct {
 	refreshToken string
 	logoutToken  string
 	meUserID     uuid.UUID
+	loginCalls   int
+	refreshCalls int
+	logoutCalls  int
+	meCalls      int
 	session      Session
 	user         User
 	err          error
 }
 
 func (s *fakeAuthService) Login(_ context.Context, input LoginInput) (Session, error) {
+	s.loginCalls++
 	s.loginInput = input
 	return s.session, s.err
 }
 
 func (s *fakeAuthService) Refresh(_ context.Context, token string) (Session, error) {
+	s.refreshCalls++
 	s.refreshToken = token
 	return s.session, s.err
 }
 
 func (s *fakeAuthService) Logout(_ context.Context, token string) error {
+	s.logoutCalls++
 	s.logoutToken = token
 	return s.err
 }
 
 func (s *fakeAuthService) Me(_ context.Context, userID uuid.UUID) (User, error) {
+	s.meCalls++
 	s.meUserID = userID
 	return s.user, s.err
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"reflect"
 	"strings"
 
 	platformauth "github.com/binhhieutu/panda-meet/apps/api/internal/platform/auth"
@@ -28,7 +29,7 @@ type Handler struct {
 
 // NewHandler builds an auth HTTP handler without composing storage dependencies.
 func NewHandler(service authService, tokenMaker *platformauth.TokenMaker) (*Handler, error) {
-	if service == nil {
+	if isNilAuthService(service) {
 		return nil, errors.New("auth handler service is nil")
 	}
 	if tokenMaker == nil {
@@ -44,6 +45,20 @@ func NewHandler(service authService, tokenMaker *platformauth.TokenMaker) (*Hand
 	handler.mux.HandleFunc("POST /api/auth/logout", handler.logout)
 	handler.mux.HandleFunc("GET /api/auth/me", handler.me)
 	return handler, nil
+}
+
+// isNilAuthService detects nil auth service interfaces and typed nil values.
+func isNilAuthService(service authService) bool {
+	if service == nil {
+		return true
+	}
+	value := reflect.ValueOf(service)
+	switch value.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+		return value.IsNil()
+	default:
+		return false
+	}
 }
 
 // ServeHTTP routes auth requests to endpoint handlers.

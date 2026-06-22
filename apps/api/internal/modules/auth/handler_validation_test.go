@@ -5,8 +5,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/google/uuid"
 )
 
 func TestNewHandlerRejectsNilDependencies(t *testing.T) {
@@ -16,6 +14,7 @@ func TestNewHandlerRejectsNilDependencies(t *testing.T) {
 		tokenMaker bool
 	}{
 		{name: "service", service: nil, tokenMaker: true},
+		{name: "typed nil service", service: typedNilAuthService(), tokenMaker: true},
 		{name: "token maker", service: &fakeAuthService{}, tokenMaker: false},
 	}
 	for _, tt := range cases {
@@ -47,8 +46,8 @@ func TestHandlerOversizedJSONReturnsBadRequestWithoutCallingService(t *testing.T
 	handler.ServeHTTP(rec, req)
 
 	assertError(t, rec, http.StatusBadRequest, "bad_request")
-	if service.refreshToken != "" {
-		t.Fatalf("Refresh() token = %q, want service not called", service.refreshToken)
+	if service.refreshCalls != 0 {
+		t.Fatalf("Refresh() calls = %d, want 0", service.refreshCalls)
 	}
 }
 
@@ -71,8 +70,8 @@ func TestHandlerLoginMissingFieldsReturnsBadRequestWithoutCallingService(t *test
 			rec := serveAuth(t, service, http.MethodPost, "/api/auth/login", tt.body, "")
 
 			assertError(t, rec, http.StatusBadRequest, "bad_request")
-			if service.loginInput.WorkspaceID != uuid.Nil {
-				t.Fatalf("Login() input = %+v, want service not called", service.loginInput)
+			if service.loginCalls != 0 {
+				t.Fatalf("Login() calls = %d, want 0", service.loginCalls)
 			}
 		})
 	}
@@ -90,10 +89,15 @@ func TestHandlerRefreshAndLogoutBlankTokenReturnsBadRequestWithoutCallingService
 				rec := serveAuth(t, service, http.MethodPost, path, body, "")
 
 				assertError(t, rec, http.StatusBadRequest, "bad_request")
-				if service.refreshToken != "" || service.logoutToken != "" {
-					t.Fatalf("service tokens = refresh %q logout %q, want service not called", service.refreshToken, service.logoutToken)
+				if service.refreshCalls != 0 || service.logoutCalls != 0 {
+					t.Fatalf("service calls = refresh %d logout %d, want 0", service.refreshCalls, service.logoutCalls)
 				}
 			}
 		})
 	}
+}
+
+func typedNilAuthService() authService {
+	var service *Service
+	return service
 }
