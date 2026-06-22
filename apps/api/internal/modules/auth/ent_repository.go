@@ -75,7 +75,11 @@ func (r *EntRepository) RotateRefreshToken(ctx context.Context, currentTokenID u
 	defer rollbackUnlessCommitted(tx, &committed)
 
 	if _, err := tx.RefreshToken.Query().
-		Where(entrefreshtoken.ID(currentTokenID), entrefreshtoken.RevokedAtIsNil()).
+		Where(
+			entrefreshtoken.ID(currentTokenID),
+			entrefreshtoken.RevokedAtIsNil(),
+			entrefreshtoken.ExpiresAtGT(revokedAt),
+		).
 		Only(ctx); err != nil {
 		return RefreshToken{}, mapRefreshTokenLookupError(err)
 	}
@@ -89,15 +93,23 @@ func (r *EntRepository) RotateRefreshToken(ctx context.Context, currentTokenID u
 		return RefreshToken{}, err
 	}
 	updated, err := tx.RefreshToken.Update().
-		Where(entrefreshtoken.ID(currentTokenID), entrefreshtoken.RevokedAtIsNil()).
+		Where(
+			entrefreshtoken.ID(currentTokenID),
+			entrefreshtoken.RevokedAtIsNil(),
+			entrefreshtoken.ExpiresAtGT(revokedAt),
+		).
 		SetRevokedAt(revokedAt).
-		SetReplacedByTokenID(created.ID).
 		Save(ctx)
 	if err != nil {
 		return RefreshToken{}, mapRefreshTokenLookupError(err)
 	}
 	if updated != 1 {
 		return RefreshToken{}, ErrInvalidRefreshToken
+	}
+	if err := tx.RefreshToken.UpdateOneID(currentTokenID).
+		SetReplacedByTokenID(created.ID).
+		Exec(ctx); err != nil {
+		return RefreshToken{}, err
 	}
 	if err := tx.Commit(); err != nil {
 		return RefreshToken{}, fmt.Errorf("commit refresh-token rotation: %w", err)
