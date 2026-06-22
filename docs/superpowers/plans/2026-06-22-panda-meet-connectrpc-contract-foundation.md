@@ -328,10 +328,10 @@ option go_package = "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1
 import "panda/meet/v1/common.proto";
 
 service AuthService {
-  rpc Login(LoginRequest) returns (Session);
-  rpc RefreshToken(RefreshTokenRequest) returns (Session);
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
-  rpc Me(MeRequest) returns (User);
+  rpc Me(MeRequest) returns (MeResponse);
 }
 
 message LoginRequest {
@@ -344,6 +344,14 @@ message RefreshTokenRequest {
   string refresh_token = 1;
 }
 
+message LoginResponse {
+  Session session = 1;
+}
+
+message RefreshTokenResponse {
+  Session session = 1;
+}
+
 message LogoutRequest {
   string refresh_token = 1;
 }
@@ -351,6 +359,10 @@ message LogoutRequest {
 message LogoutResponse {}
 
 message MeRequest {}
+
+message MeResponse {
+  User user = 1;
+}
 
 message Session {
   string access_token = 1;
@@ -394,9 +406,9 @@ import "panda/meet/v1/common.proto";
 
 service RoomService {
   rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
-  rpc CreateDirectRoom(CreateDirectRoomRequest) returns (Room);
-  rpc CreateGroupRoom(CreateGroupRoomRequest) returns (Room);
-  rpc GetRoom(GetRoomRequest) returns (Room);
+  rpc CreateDirectRoom(CreateDirectRoomRequest) returns (CreateDirectRoomResponse);
+  rpc CreateGroupRoom(CreateGroupRoomRequest) returns (CreateGroupRoomResponse);
+  rpc GetRoom(GetRoomRequest) returns (GetRoomResponse);
 }
 
 message ListRoomsRequest {}
@@ -409,13 +421,25 @@ message CreateDirectRoomRequest {
   string peer_user_id = 1;
 }
 
+message CreateDirectRoomResponse {
+  Room room = 1;
+}
+
 message CreateGroupRoomRequest {
   string name = 1;
   repeated string member_user_ids = 2;
 }
 
+message CreateGroupRoomResponse {
+  Room room = 1;
+}
+
 message GetRoomRequest {
   string room_id = 1;
+}
+
+message GetRoomResponse {
+  Room room = 1;
 }
 ```
 
@@ -432,7 +456,7 @@ import "panda/meet/v1/common.proto";
 
 service ChatService {
   rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse);
-  rpc SendMessage(SendMessageRequest) returns (ChatMessage);
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
 }
 
 message ListMessagesRequest {
@@ -450,6 +474,10 @@ message SendMessageRequest {
   string room_id = 1;
   string body = 2;
 }
+
+message SendMessageResponse {
+  ChatMessage message = 1;
+}
 ```
 
 Create `proto/panda/meet/v1/call.proto`:
@@ -464,8 +492,8 @@ option go_package = "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1
 import "panda/meet/v1/common.proto";
 
 service CallService {
-  rpc StartDirectCall(StartDirectCallRequest) returns (JoinCallResponse);
-  rpc StartGroupCall(StartGroupCallRequest) returns (JoinCallResponse);
+  rpc StartDirectCall(StartDirectCallRequest) returns (StartDirectCallResponse);
+  rpc StartGroupCall(StartGroupCallRequest) returns (StartGroupCallResponse);
   rpc JoinCall(JoinCallRequest) returns (JoinCallResponse);
   rpc EndCall(EndCallRequest) returns (EndCallResponse);
 }
@@ -474,8 +502,18 @@ message StartDirectCallRequest {
   string peer_user_id = 1;
 }
 
+message StartDirectCallResponse {
+  CallSession call = 1;
+  LiveKitJoin livekit = 2;
+}
+
 message StartGroupCallRequest {
   string room_id = 1;
+}
+
+message StartGroupCallResponse {
+  CallSession call = 1;
+  LiveKitJoin livekit = 2;
 }
 
 message JoinCallRequest {
@@ -485,6 +523,13 @@ message JoinCallRequest {
 message JoinCallResponse {
   CallSession call = 1;
   LiveKitJoin livekit = 2;
+}
+
+message LiveKitJoin {
+  string room_name = 1;
+  string participant_identity = 2;
+  string token = 3;
+  string url = 4;
 }
 
 message EndCallRequest {
@@ -508,8 +553,8 @@ option go_package = "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1
 import "panda/meet/v1/common.proto";
 
 service RecordingService {
-  rpc StartRecording(StartRecordingRequest) returns (Recording);
-  rpc StopRecording(StopRecordingRequest) returns (Recording);
+  rpc StartRecording(StartRecordingRequest) returns (StartRecordingResponse);
+  rpc StopRecording(StopRecordingRequest) returns (StopRecordingResponse);
   rpc ListRecordings(ListRecordingsRequest) returns (ListRecordingsResponse);
   rpc GetRecordingPlaybackUrl(GetRecordingPlaybackUrlRequest) returns (GetRecordingPlaybackUrlResponse);
 }
@@ -518,8 +563,16 @@ message StartRecordingRequest {
   string call_session_id = 1;
 }
 
+message StartRecordingResponse {
+  Recording recording = 1;
+}
+
 message StopRecordingRequest {
   string recording_id = 1;
+}
+
+message StopRecordingResponse {
+  Recording recording = 1;
 }
 
 message ListRecordingsRequest {
@@ -711,8 +764,9 @@ func TestRPCMeUsesBearerAccessToken(t *testing.T) {
 	if resp.Msg.User == nil {
 		t.Fatal("user is nil")
 	}
-	if resp.Msg.User.Email != user.Email {
-		t.Fatalf("email = %q, want %q", resp.Msg.User.Email, user.Email)
+	gotUser := resp.Msg.User
+	if gotUser.Email != user.Email {
+		t.Fatalf("email = %q, want %q", gotUser.Email, user.Email)
 	}
 }
 
