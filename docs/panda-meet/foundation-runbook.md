@@ -21,6 +21,15 @@ Run the API directly:
 rtk powershell -NoProfile -Command '$env:APP_ENV="local"; $env:HTTP_ADDR=":8080"; $env:PUBLIC_URL="http://127.0.0.1:8080"; $env:DATABASE_URL="postgres://postgres:postgres@localhost:5433/panda_meet?sslmode=disable"; $env:REDIS_URL="redis://localhost:6380/0"; $env:JWT_SECRET="local-dev-secret-change-me-32-chars"; Set-Location apps/api; go run ./cmd/api'
 ```
 
+Required API environment variables:
+
+- `APP_ENV`: defaults to `local`.
+- `HTTP_ADDR`: API listen address, for example `:8080`.
+- `PUBLIC_URL`: external API URL used by services that need an absolute base URL.
+- `DATABASE_URL`: PostgreSQL connection string.
+- `REDIS_URL`: Redis connection string.
+- `JWT_SECRET`: signing secret for auth access tokens; must be at least 32 characters.
+
 Smoke test:
 
 ```powershell
@@ -28,6 +37,15 @@ rtk powershell -NoProfile -ExecutionPolicy Bypass -File scripts/panda-smoke.ps1
 ```
 
 The smoke script defaults to `http://127.0.0.1:8080`. Set `PANDA_API_URL` to point it at a different local API address.
+
+Auth smoke is optional because it requires the database schema and demo seed data. After migrations are applied and demo data is seeded, enable it with:
+
+```powershell
+$env:PANDA_SMOKE_AUTH="1"
+rtk powershell -NoProfile -ExecutionPolicy Bypass -File scripts/panda-smoke.ps1
+```
+
+The auth smoke logs in to workspace `11111111-1111-4111-8111-111111111111` as `alice@panda.test` with password `PandaMeet123!`, verifies `/api/auth/me`, refreshes the session, and logs out.
 
 ## Docker Foundation
 
@@ -66,6 +84,12 @@ Replace these values for any shared, remote, or non-local environment; do not re
 
 - Email: `admin@panda.local`
 - Password: `PandaMeet123!`
+
+## Database Migrations
+
+Committed migration SQL is available at `apps/api/ent/migrate/migrations/202606220001_init.sql`, and Atlas configuration is present for the API schema. There is currently no app migration-runner command such as `cmd/migrate`.
+
+Before running `panda-seed` or auth smoke, apply the committed migration with Atlas or psql against the local PostgreSQL database. Do not run the auth smoke against a database that has not had this migration applied.
 
 ## Seed Demo Data
 

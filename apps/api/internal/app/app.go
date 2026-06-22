@@ -48,10 +48,21 @@ func NewRouter(cfg config.Config, logger *slog.Logger, options ...RouterOption) 
 	return httpx.RequestIDMiddleware(logRequests(logger, mux))
 }
 
-func Run(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
+func Run(ctx context.Context, cfg config.Config, logger *slog.Logger) (err error) {
+	handler, cleanup, err := composeApp(ctx, cfg, logger, runtimeDeps{})
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if closeErr := cleanup(); closeErr != nil {
+			logger.Error("close api resources", slog.String("error", closeErr.Error()))
+			err = errors.Join(err, fmt.Errorf("close api resources: %w", closeErr))
+		}
+	}()
+
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           NewRouter(cfg, logger),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
