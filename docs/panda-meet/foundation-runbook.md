@@ -47,6 +47,27 @@ rtk powershell -NoProfile -ExecutionPolicy Bypass -File scripts/panda-smoke.ps1
 
 The auth smoke logs in to workspace `11111111-1111-4111-8111-111111111111` as `alice@panda.test` with password `PandaMeet123!`, verifies `/api/auth/me`, refreshes the session, and logs out.
 
+## Proto And ConnectRPC
+
+Generate typed Go contracts:
+
+```powershell
+rtk make panda-proto
+```
+
+The `panda-proto` target runs Buf from `apps/api`. The `buf.gen.yaml` `out: gen` setting is intentional in that working directory, so generated code is written to `apps/api/gen`.
+
+The AuthService ConnectRPC endpoint is mounted at:
+
+```text
+POST /panda.meet.v1.AuthService/Login
+POST /panda.meet.v1.AuthService/RefreshToken
+POST /panda.meet.v1.AuthService/Logout
+POST /panda.meet.v1.AuthService/Me
+```
+
+The existing `/api/auth/*` JSON endpoints remain available during the MVP build so simple smoke scripts and the first web demo can use either path.
+
 ## Docker Foundation
 
 Docker commands require a running Docker daemon and the Docker Compose plugin.
@@ -113,4 +134,4 @@ Password: `PandaMeet123!`
 
 ## Current Slice
 
-This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo data, and fit into a loopback-bound local Compose foundation with PostgreSQL, Redis, and OpenObserve. It intentionally stops before ConnectRPC, LiveKit, MinIO, or a web app.
+This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo data, generate typed Proto/ConnectRPC contracts, mount AuthService through ConnectRPC, and fit into a loopback-bound local Compose foundation with PostgreSQL, Redis, and OpenObserve. It intentionally stops before LiveKit, MinIO, or a web app.

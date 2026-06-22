@@ -100,6 +100,27 @@ func TestComposeAppClosesDatabaseWhenAuthHandlerFails(t *testing.T) {
 	}
 }
 
+func TestComposeAppClosesDatabaseWhenAuthRPCHandlerFails(t *testing.T) {
+	handlerErr := errors.New("rpc handler failed")
+	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
+
+	_, _, err := composeApp(context.Background(), testConfig(), testLogger(), runtimeDeps{
+		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
+			return fakeDB, nil
+		},
+		newAuthRPCHandler: func(*authmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error) {
+			return "", nil, handlerErr
+		},
+	})
+
+	if !errors.Is(err, handlerErr) {
+		t.Fatalf("composeApp() error = %v, want %v", err, handlerErr)
+	}
+	if fakeDB.closeCalls != 1 {
+		t.Fatalf("database close calls = %d, want 1", fakeDB.closeCalls)
+	}
+}
+
 func TestComposeAppMountsAuthHandlerWithoutRealDatabase(t *testing.T) {
 	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
 	authHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -132,6 +153,39 @@ func TestComposeAppMountsAuthHandlerWithoutRealDatabase(t *testing.T) {
 
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNoContent)
+	}
+}
+
+func TestComposeAppMountsAuthRPCHandlerWithoutRealDatabase(t *testing.T) {
+	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
+	rpcCalled := false
+
+	router, cleanup, err := composeApp(context.Background(), testConfig(), testLogger(), runtimeDeps{
+		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
+			return fakeDB, nil
+		},
+		newAuthRPCHandler: func(*authmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error) {
+			return "/panda.meet.v1.AuthService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				rpcCalled = true
+				w.WriteHeader(http.StatusNoContent)
+			}), nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("composeApp() error = %v", err)
+	}
+	defer func() {
+		if err := cleanup(); err != nil {
+			t.Fatalf("cleanup() error = %v", err)
+		}
+	}()
+
+	req := httptest.NewRequest(http.MethodPost, "/panda.meet.v1.AuthService/Login", nil)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNoContent || !rpcCalled {
+		t.Fatalf("rpc status = %d called = %v, want 204 and called", rec.Code, rpcCalled)
 	}
 }
 

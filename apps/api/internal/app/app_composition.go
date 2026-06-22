@@ -28,8 +28,9 @@ type appDatabase interface {
 }
 
 type runtimeDeps struct {
-	openDatabase   func(context.Context, database.Config) (appDatabase, error)
-	newAuthHandler func(*authmodule.Service, *platformauth.TokenMaker) (http.Handler, error)
+	openDatabase      func(context.Context, database.Config) (appDatabase, error)
+	newAuthHandler    func(*authmodule.Service, *platformauth.TokenMaker) (http.Handler, error)
+	newAuthRPCHandler func(*authmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
 }
 
 type entDatabase struct {
@@ -43,6 +44,9 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 	}
 	if deps.newAuthHandler == nil {
 		deps.newAuthHandler = newAuthHTTPHandler
+	}
+	if deps.newAuthRPCHandler == nil {
+		deps.newAuthRPCHandler = newAuthRPCHandler
 	}
 
 	tokenMaker, err := platformauth.NewTokenMaker(cfg.JWTSecret, "panda-meet-api")
@@ -74,11 +78,21 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		closeErr := db.Close()
 		return nil, nil, errors.Join(fmt.Errorf("create auth handler: %w", err), closeErr)
 	}
+	authRPCPath, authRPCHandler, err := deps.newAuthRPCHandler(service, tokenMaker)
+	if err != nil {
+		closeErr := db.Close()
+		return nil, nil, errors.Join(fmt.Errorf("create auth rpc handler: %w", err), closeErr)
+	}
 
 	cleanup := func() error {
 		return db.Close()
 	}
-	return NewRouter(cfg, logger, WithAuthHandler(authHandler)), cleanup, nil
+	return NewRouter(
+		cfg,
+		logger,
+		WithAuthHandler(authHandler),
+		WithAuthRPCHandler(authRPCPath, authRPCHandler),
+	), cleanup, nil
 }
 
 // openEntDatabase opens the configured Postgres database for Ent-backed modules.
@@ -109,4 +123,9 @@ func (d *entDatabase) Close() error {
 // newAuthHTTPHandler adapts the auth module constructor to the app seam.
 func newAuthHTTPHandler(service *authmodule.Service, tokenMaker *platformauth.TokenMaker) (http.Handler, error) {
 	return authmodule.NewHandler(service, tokenMaker)
+}
+
+// newAuthRPCHandler adapts the auth RPC constructor to the app seam.
+func newAuthRPCHandler(service *authmodule.Service, tokenMaker *platformauth.TokenMaker) (string, http.Handler, error) {
+	return authmodule.NewRPCHandler(service, tokenMaker)
 }

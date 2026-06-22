@@ -13,7 +13,9 @@ import (
 )
 
 type routerDeps struct {
-	authHandler http.Handler
+	authHandler    http.Handler
+	authRPCPath    string
+	authRPCHandler http.Handler
 }
 
 // RouterOption configures optional route dependencies for NewRouter.
@@ -23,6 +25,14 @@ type RouterOption func(*routerDeps)
 func WithAuthHandler(handler http.Handler) RouterOption {
 	return func(deps *routerDeps) {
 		deps.authHandler = handler
+	}
+}
+
+// WithAuthRPCHandler mounts the generated AuthService RPC handler at its route path.
+func WithAuthRPCHandler(path string, handler http.Handler) RouterOption {
+	return func(deps *routerDeps) {
+		deps.authRPCPath = path
+		deps.authRPCHandler = handler
 	}
 }
 
@@ -36,6 +46,9 @@ func NewRouter(cfg config.Config, logger *slog.Logger, options ...RouterOption) 
 	mux := http.NewServeMux()
 	if deps.authHandler != nil {
 		mux.Handle("/api/auth/", deps.authHandler)
+	}
+	if deps.authRPCPath != "" && deps.authRPCHandler != nil {
+		mux.Handle(deps.authRPCPath, deps.authRPCHandler)
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
