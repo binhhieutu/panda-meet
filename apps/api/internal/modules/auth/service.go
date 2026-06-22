@@ -112,6 +112,9 @@ func (s *Service) Me(ctx context.Context, userID uuid.UUID) (User, error) {
 		}
 		return User{}, err
 	}
+	if !user.Active {
+		return User{}, ErrUnauthorized
+	}
 	return user, nil
 }
 

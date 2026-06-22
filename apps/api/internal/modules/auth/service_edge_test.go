@@ -99,6 +99,20 @@ func TestServiceRefreshRejectsInactiveUser(t *testing.T) {
 	}
 }
 
+func TestServiceMeRejectsInactiveUser(t *testing.T) {
+	ctx := context.Background()
+	store := newFakeStore(t)
+	user := store.addUser(t, "alice@panda.test", "PandaMeet123!")
+	user.Active = false
+	store.users[user.ID] = user
+	service := newTestService(t, store, time.Now())
+
+	_, err := service.Me(ctx, user.ID)
+	if !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("Me() error = %v, want %v", err, ErrUnauthorized)
+	}
+}
+
 func TestServiceRefreshRejectsStaleTokenWithoutReplacement(t *testing.T) {
 	ctx := context.Background()
 	store := newFakeStore(t)
