@@ -72,6 +72,7 @@ Replace these values for any shared, remote, or non-local environment; do not re
 After migrations are applied, seed the demo workspace and users:
 
 ```powershell
+$env:DATABASE_URL="postgres://postgres:postgres@localhost:5433/panda_meet?sslmode=disable"
 $env:PANDA_ALLOW_DEMO_SEED="1"
 rtk make panda-seed
 ```
