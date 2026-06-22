@@ -2,18 +2,23 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
-	"github.com/binhhieutu/panda-meet/apps/api/internal/config"
 	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/database"
 	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/seed"
 )
 
+type seedConfig struct {
+	DatabaseURL string
+}
+
 func main() {
-	cfg, err := config.Load()
+	cfg, err := loadConfig()
 	if err != nil {
 		slog.Error("load config", slog.String("error", err.Error()))
 		os.Exit(1)
@@ -38,4 +43,15 @@ func main() {
 		os.Exit(1)
 	}
 	slog.Info("seeded panda meet demo data")
+}
+
+func loadConfig() (seedConfig, error) {
+	if os.Getenv("PANDA_ALLOW_DEMO_SEED") != "1" {
+		return seedConfig{}, errors.New("PANDA_ALLOW_DEMO_SEED=1 is required to seed known demo credentials")
+	}
+	databaseURL := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	if databaseURL == "" {
+		return seedConfig{}, errors.New("DATABASE_URL must not be empty")
+	}
+	return seedConfig{DatabaseURL: databaseURL}, nil
 }

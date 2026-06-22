@@ -72,8 +72,11 @@ Replace these values for any shared, remote, or non-local environment; do not re
 After migrations are applied, seed the demo workspace and users:
 
 ```powershell
+$env:PANDA_ALLOW_DEMO_SEED="1"
 rtk make panda-seed
 ```
+
+The seed command refuses to run unless `PANDA_ALLOW_DEMO_SEED=1` is set because it creates known local demo credentials.
 
 Demo users:
 
