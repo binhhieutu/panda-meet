@@ -73,3 +73,55 @@ func TestServiceRefreshRejectsUnknownToken(t *testing.T) {
 		t.Fatalf("Refresh() error = %v, want %v", err, ErrInvalidRefreshToken)
 	}
 }
+
+func TestServiceRefreshRejectsInactiveUser(t *testing.T) {
+	ctx := context.Background()
+	store := newFakeStore(t)
+	user := store.addUser(t, "alice@panda.test", "PandaMeet123!")
+	service := newTestService(t, store, time.Now())
+	login, err := service.Login(ctx, LoginInput{
+		WorkspaceID: user.WorkspaceID,
+		Email:       user.Email,
+		Password:    "PandaMeet123!",
+	})
+	if err != nil {
+		t.Fatalf("Login() error = %v", err)
+	}
+	user.Active = false
+	store.users[user.ID] = user
+
+	_, err = service.Refresh(ctx, login.RefreshToken)
+	if !errors.Is(err, ErrInvalidRefreshToken) {
+		t.Fatalf("Refresh() error = %v, want %v", err, ErrInvalidRefreshToken)
+	}
+	if len(store.tokens) != 1 {
+		t.Fatalf("stored refresh token count = %d, want 1", len(store.tokens))
+	}
+}
+
+func TestServiceRefreshRejectsStaleTokenWithoutReplacement(t *testing.T) {
+	ctx := context.Background()
+	store := newFakeStore(t)
+	user := store.addUser(t, "alice@panda.test", "PandaMeet123!")
+	service := newTestService(t, store, time.Now())
+	login, err := service.Login(ctx, LoginInput{
+		WorkspaceID: user.WorkspaceID,
+		Email:       user.Email,
+		Password:    "PandaMeet123!",
+	})
+	if err != nil {
+		t.Fatalf("Login() error = %v", err)
+	}
+	store.revokeAfterFind = true
+
+	refreshed, err := service.Refresh(ctx, login.RefreshToken)
+	if !errors.Is(err, ErrInvalidRefreshToken) {
+		t.Fatalf("Refresh() error = %v, want %v", err, ErrInvalidRefreshToken)
+	}
+	if refreshed.RefreshToken != "" || refreshed.AccessToken != "" {
+		t.Fatalf("Refresh() session = %+v, want empty session", refreshed)
+	}
+	if len(store.tokens) != 1 {
+		t.Fatalf("stored refresh token count = %d, want 1", len(store.tokens))
+	}
+}

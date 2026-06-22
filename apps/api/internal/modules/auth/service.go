@@ -2,19 +2,12 @@ package auth
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/hex"
 	"errors"
-	"fmt"
 	"time"
 
 	platformauth "github.com/binhhieutu/panda-meet/apps/api/internal/platform/auth"
 	"github.com/google/uuid"
 )
-
-const refreshTokenBytes = 32
 
 // ServiceConfig contains dependencies and token lifetimes for Service.
 type ServiceConfig struct {
@@ -83,13 +76,19 @@ func (s *Service) Refresh(ctx context.Context, rawRefreshToken string) (Session,
 		}
 		return Session{}, err
 	}
+	if !user.Active {
+		return Session{}, ErrInvalidRefreshToken
+	}
 
-	session, replacement, err := s.issueSessionWithRecord(ctx, user)
+	session, replacement, err := s.newSessionCandidate(user)
 	if err != nil {
 		return Session{}, err
 	}
 	revokedAt := s.now().UTC()
-	if err := s.tokens.RevokeRefreshToken(ctx, token.ID, revokedAt, &replacement.ID); err != nil {
+	if _, err := s.tokens.RotateRefreshToken(ctx, token.ID, replacement, revokedAt); err != nil {
+		if errors.Is(err, ErrInvalidRefreshToken) {
+			return Session{}, ErrInvalidRefreshToken
+		}
 		return Session{}, err
 	}
 	return session, nil
@@ -118,37 +117,39 @@ func (s *Service) Me(ctx context.Context, userID uuid.UUID) (User, error) {
 
 // issueSession creates a client session and discards the persisted refresh-token record.
 func (s *Service) issueSession(ctx context.Context, user User) (Session, error) {
-	session, _, err := s.issueSessionWithRecord(ctx, user)
-	return session, err
+	session, token, err := s.newSessionCandidate(user)
+	if err != nil {
+		return Session{}, err
+	}
+	if _, err := s.tokens.CreateRefreshToken(ctx, token); err != nil {
+		return Session{}, err
+	}
+	return session, nil
 }
 
-// issueSessionWithRecord creates access-token and refresh-token values for a user.
-func (s *Service) issueSessionWithRecord(ctx context.Context, user User) (Session, RefreshToken, error) {
+// newSessionCandidate creates client tokens and replacement persistence data without storing it.
+func (s *Service) newSessionCandidate(user User) (Session, RefreshTokenCreate, error) {
 	accessToken, err := s.tokenMaker.IssueAccessToken(platformauth.TokenSubject{
 		UserID:      user.ID.String(),
 		WorkspaceID: user.WorkspaceID.String(),
 		Email:       user.Email,
 	}, s.accessTTL)
 	if err != nil {
-		return Session{}, RefreshToken{}, err
+		return Session{}, RefreshTokenCreate{}, err
 	}
 	rawRefreshToken, err := generateRefreshToken()
 	if err != nil {
-		return Session{}, RefreshToken{}, err
-	}
-	refreshToken, err := s.tokens.CreateRefreshToken(ctx, RefreshTokenCreate{
-		UserID:    user.ID,
-		TokenHash: hashRefreshToken(rawRefreshToken),
-		ExpiresAt: s.now().UTC().Add(s.refreshTTL),
-	})
-	if err != nil {
-		return Session{}, RefreshToken{}, err
+		return Session{}, RefreshTokenCreate{}, err
 	}
 	return Session{
-		AccessToken:  accessToken,
-		RefreshToken: rawRefreshToken,
-		User:         user,
-	}, refreshToken, nil
+			AccessToken:  accessToken,
+			RefreshToken: rawRefreshToken,
+			User:         user,
+		}, RefreshTokenCreate{
+			UserID:    user.ID,
+			TokenHash: hashRefreshToken(rawRefreshToken),
+			ExpiresAt: s.now().UTC().Add(s.refreshTTL),
+		}, nil
 }
 
 // validRefreshToken returns a persisted token only when it exists and is active.
@@ -167,19 +168,4 @@ func (s *Service) validRefreshToken(ctx context.Context, rawRefreshToken string)
 		return RefreshToken{}, ErrInvalidRefreshToken
 	}
 	return token, nil
-}
-
-// generateRefreshToken creates a random URL-safe opaque refresh token.
-func generateRefreshToken() (string, error) {
-	token := make([]byte, refreshTokenBytes)
-	if _, err := rand.Read(token); err != nil {
-		return "", fmt.Errorf("generate refresh token: %w", err)
-	}
-	return base64.RawURLEncoding.EncodeToString(token), nil
-}
-
-// hashRefreshToken returns the deterministic storage hash for a raw refresh token.
-func hashRefreshToken(raw string) string {
-	sum := sha256.Sum256([]byte(raw))
-	return hex.EncodeToString(sum[:])
 }

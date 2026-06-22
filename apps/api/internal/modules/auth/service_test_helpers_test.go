@@ -15,9 +15,10 @@ const (
 )
 
 type fakeStore struct {
-	users      map[uuid.UUID]User
-	tokens     map[uuid.UUID]*RefreshToken
-	tokenOrder []uuid.UUID
+	users           map[uuid.UUID]User
+	tokens          map[uuid.UUID]*RefreshToken
+	tokenOrder      []uuid.UUID
+	revokeAfterFind bool
 }
 
 func newFakeStore(t *testing.T) *fakeStore {
@@ -60,15 +61,41 @@ func (s *fakeStore) CreateRefreshToken(_ context.Context, token RefreshTokenCrea
 func (s *fakeStore) FindRefreshTokenByHash(_ context.Context, tokenHash string) (RefreshToken, error) {
 	for _, token := range s.tokens {
 		if token.TokenHash == tokenHash {
-			return *token, nil
+			found := *token
+			if s.revokeAfterFind {
+				revokedAt := time.Now().UTC()
+				token.RevokedAt = &revokedAt
+			}
+			return found, nil
 		}
 	}
 	return RefreshToken{}, ErrInvalidRefreshToken
 }
 
+func (s *fakeStore) RotateRefreshToken(_ context.Context, currentTokenID uuid.UUID, replacement RefreshTokenCreate, revokedAt time.Time) (RefreshToken, error) {
+	current, ok := s.tokens[currentTokenID]
+	if !ok || current.RevokedAt != nil {
+		return RefreshToken{}, ErrInvalidRefreshToken
+	}
+	next := RefreshToken{
+		ID:        uuid.New(),
+		UserID:    replacement.UserID,
+		TokenHash: replacement.TokenHash,
+		ExpiresAt: replacement.ExpiresAt,
+	}
+	s.tokens[next.ID] = &next
+	s.tokenOrder = append(s.tokenOrder, next.ID)
+	current.RevokedAt = &revokedAt
+	current.ReplacedByTokenID = &next.ID
+	return next, nil
+}
+
 func (s *fakeStore) RevokeRefreshToken(_ context.Context, id uuid.UUID, revokedAt time.Time, replacedByTokenID *uuid.UUID) error {
 	token, ok := s.tokens[id]
 	if !ok {
+		return ErrInvalidRefreshToken
+	}
+	if token.RevokedAt != nil {
 		return ErrInvalidRefreshToken
 	}
 	token.RevokedAt = &revokedAt
