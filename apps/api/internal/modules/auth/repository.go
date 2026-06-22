@@ -17,6 +17,7 @@ type UserRepository interface {
 type RefreshTokenRepository interface {
 	CreateRefreshToken(ctx context.Context, token RefreshTokenCreate) (RefreshToken, error)
 	FindRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error)
+	// RotateRefreshToken atomically creates a replacement token and revokes the current token only if it is still usable.
 	RotateRefreshToken(ctx context.Context, currentTokenID uuid.UUID, replacement RefreshTokenCreate, revokedAt time.Time) (RefreshToken, error)
 	RevokeRefreshToken(ctx context.Context, id uuid.UUID, revokedAt time.Time, replacedByTokenID *uuid.UUID) error
 }
