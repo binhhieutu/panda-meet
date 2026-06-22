@@ -56,7 +56,7 @@ func (h *Handle) Close() error {
 		return nil
 	}
 	if h.Client != nil {
-		h.Client.Close()
+		return h.Client.Close()
 	}
 	if h.DB != nil {
 		return h.DB.Close()
