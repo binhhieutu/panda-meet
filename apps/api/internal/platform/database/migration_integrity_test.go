@@ -48,7 +48,7 @@ func runEntExternalSchema(t *testing.T) string {
 		ctx,
 		goToolPath(),
 		"run",
-		"-mod=mod",
+		"-mod=readonly",
 		"entgo.io/ent/cmd/ent",
 		"schema",
 		"--dialect",
