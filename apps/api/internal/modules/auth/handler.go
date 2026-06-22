@@ -113,7 +113,7 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 	}
 	userID, err := uuid.Parse(claims.UserID)
 	if err != nil {
-		writeMappedError(w, errBadRequest)
+		writeMappedError(w, ErrUnauthorized)
 		return
 	}
 	user, err := h.service.Me(r.Context(), userID)

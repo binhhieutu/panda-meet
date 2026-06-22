@@ -101,6 +101,21 @@ func TestHandlerMeMissingOrInvalidBearerReturnsUnauthorized(t *testing.T) {
 	}
 }
 
+func TestHandlerMeMalformedUserIDClaimReturnsUnauthorized(t *testing.T) {
+	user := testUser()
+	tokenMaker := testTokenMaker(t)
+	token, err := tokenMaker.IssueAccessToken(platformauth.TokenSubject{
+		UserID: "not-a-uuid", WorkspaceID: user.WorkspaceID.String(), Email: user.Email,
+	}, time.Minute)
+	if err != nil {
+		t.Fatalf("IssueAccessToken() error = %v", err)
+	}
+
+	rec := serveAuthWithTokenMaker(t, &fakeAuthService{}, tokenMaker, http.MethodGet, "/api/auth/me", nil, "Bearer "+token)
+
+	assertError(t, rec, http.StatusUnauthorized, "unauthorized")
+}
+
 func TestHandlerMalformedJSONReturnsBadRequest(t *testing.T) {
 	handler := NewHandler(&fakeAuthService{}, testTokenMaker(t))
 	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader("{"))
