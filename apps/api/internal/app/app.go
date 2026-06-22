@@ -12,8 +12,31 @@ import (
 	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/httpx"
 )
 
-func NewRouter(cfg config.Config, logger *slog.Logger) http.Handler {
+type routerDeps struct {
+	authHandler http.Handler
+}
+
+// RouterOption configures optional route dependencies for NewRouter.
+type RouterOption func(*routerDeps)
+
+// WithAuthHandler mounts the auth handler without constructing runtime storage dependencies.
+func WithAuthHandler(handler http.Handler) RouterOption {
+	return func(deps *routerDeps) {
+		deps.authHandler = handler
+	}
+}
+
+// NewRouter builds the API router and shared middleware chain.
+func NewRouter(cfg config.Config, logger *slog.Logger, options ...RouterOption) http.Handler {
+	var deps routerDeps
+	for _, option := range options {
+		option(&deps)
+	}
+
 	mux := http.NewServeMux()
+	if deps.authHandler != nil {
+		mux.Handle("/api/auth/", deps.authHandler)
+	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("ok\n"))
@@ -21,9 +44,6 @@ func NewRouter(cfg config.Config, logger *slog.Logger) http.Handler {
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("ready\n"))
-	})
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		http.NotFound(w, r)
 	})
 	return httpx.RequestIDMiddleware(logRequests(logger, mux))
 }

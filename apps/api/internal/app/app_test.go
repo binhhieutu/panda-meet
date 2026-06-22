@@ -79,3 +79,27 @@ func TestRouterLogsRequestID(t *testing.T) {
 		t.Fatalf("log output missing request id value: %q", logOutput)
 	}
 }
+
+func TestRouterMountsInjectedAuthHandler(t *testing.T) {
+	router := NewRouter(testConfig(), slog.New(slog.NewTextHandler(io.Discard, nil)), WithAuthHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/auth/login" {
+			t.Fatalf("auth path = %s, want /api/auth/login", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})))
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", nil)
+	rec := httptest.NewRecorder()
+
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNoContent)
+	}
+
+	healthReq := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	healthRec := httptest.NewRecorder()
+	router.ServeHTTP(healthRec, healthReq)
+	if healthRec.Code != http.StatusOK {
+		t.Fatalf("health status = %d, want %d", healthRec.Code, http.StatusOK)
+	}
+}
