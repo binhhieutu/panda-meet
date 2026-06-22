@@ -2,12 +2,15 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
 	platformauth "github.com/binhhieutu/panda-meet/apps/api/internal/platform/auth"
 	"github.com/google/uuid"
 )
+
+const maxAuthJSONBodyBytes = 1 << 20
 
 type authService interface {
 	Login(ctx context.Context, input LoginInput) (Session, error)
@@ -24,7 +27,13 @@ type Handler struct {
 }
 
 // NewHandler builds an auth HTTP handler without composing storage dependencies.
-func NewHandler(service authService, tokenMaker *platformauth.TokenMaker) *Handler {
+func NewHandler(service authService, tokenMaker *platformauth.TokenMaker) (*Handler, error) {
+	if service == nil {
+		return nil, errors.New("auth handler service is nil")
+	}
+	if tokenMaker == nil {
+		return nil, errors.New("auth handler token maker is nil")
+	}
 	handler := &Handler{
 		service:    service,
 		tokenMaker: tokenMaker,
@@ -34,7 +43,7 @@ func NewHandler(service authService, tokenMaker *platformauth.TokenMaker) *Handl
 	handler.mux.HandleFunc("POST /api/auth/refresh", handler.refresh)
 	handler.mux.HandleFunc("POST /api/auth/logout", handler.logout)
 	handler.mux.HandleFunc("GET /api/auth/me", handler.me)
-	return handler
+	return handler, nil
 }
 
 // ServeHTTP routes auth requests to endpoint handlers.
@@ -44,7 +53,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeJSON(w, r, &req); err != nil {
 		writeMappedError(w, err)
 		return
 	}
@@ -67,11 +76,11 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {
 	var req refreshRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeJSON(w, r, &req); err != nil {
 		writeMappedError(w, err)
 		return
 	}
-	if req.RefreshToken == "" {
+	if strings.TrimSpace(req.RefreshToken) == "" {
 		writeMappedError(w, errBadRequest)
 		return
 	}
@@ -85,11 +94,11 @@ func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	var req refreshRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeJSON(w, r, &req); err != nil {
 		writeMappedError(w, err)
 		return
 	}
-	if req.RefreshToken == "" {
+	if strings.TrimSpace(req.RefreshToken) == "" {
 		writeMappedError(w, errBadRequest)
 		return
 	}

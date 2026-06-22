@@ -117,7 +117,7 @@ func TestHandlerMeMalformedUserIDClaimReturnsUnauthorized(t *testing.T) {
 }
 
 func TestHandlerMalformedJSONReturnsBadRequest(t *testing.T) {
-	handler := NewHandler(&fakeAuthService{}, testTokenMaker(t))
+	handler := newTestHandler(t, &fakeAuthService{}, testTokenMaker(t))
 	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader("{"))
 	rec := httptest.NewRecorder()
 
@@ -133,7 +133,7 @@ func TestHandlerTrailingJSONReturnsBadRequestWithoutCallingService(t *testing.T)
 	}
 	for _, body := range cases {
 		service := &fakeAuthService{}
-		handler := NewHandler(service, testTokenMaker(t))
+		handler := newTestHandler(t, service, testTokenMaker(t))
 		req := httptest.NewRequest(http.MethodPost, "/api/auth/refresh", strings.NewReader(body))
 		rec := httptest.NewRecorder()
 

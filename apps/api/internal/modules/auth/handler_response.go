@@ -36,8 +36,10 @@ type sessionResponse struct {
 	User         userResponse `json:"user"`
 }
 
-func decodeJSON(r *http.Request, dst any) error {
-	decoder := json.NewDecoder(r.Body)
+// decodeJSON reads a single capped JSON object from an auth request body.
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+	body := http.MaxBytesReader(w, r.Body, maxAuthJSONBodyBytes)
+	decoder := json.NewDecoder(body)
 	if err := decoder.Decode(dst); err != nil {
 		return errBadRequest
 	}

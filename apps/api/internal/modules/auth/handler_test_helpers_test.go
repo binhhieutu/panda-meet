@@ -62,8 +62,17 @@ func serveAuthWithTokenMaker(t *testing.T, service authService, tokenMaker *plat
 		req.Header.Set("Authorization", bearer)
 	}
 	rec := httptest.NewRecorder()
-	NewHandler(service, tokenMaker).ServeHTTP(rec, req)
+	newTestHandler(t, service, tokenMaker).ServeHTTP(rec, req)
 	return rec
+}
+
+func newTestHandler(t *testing.T, service authService, tokenMaker *platformauth.TokenMaker) *Handler {
+	t.Helper()
+	handler, err := NewHandler(service, tokenMaker)
+	if err != nil {
+		t.Fatalf("NewHandler() error = %v", err)
+	}
+	return handler
 }
 
 func testTokenMaker(t *testing.T) *platformauth.TokenMaker {
