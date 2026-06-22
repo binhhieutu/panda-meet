@@ -7,10 +7,10 @@ option go_package = "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1
 import "panda/meet/v1/common.proto";
 
 service AuthService {
-  rpc Login(LoginRequest) returns (Session);
-  rpc RefreshToken(RefreshTokenRequest) returns (Session);
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
-  rpc Me(MeRequest) returns (User);
+  rpc Me(MeRequest) returns (MeResponse);
 }
 
 message LoginRequest {
@@ -23,6 +23,14 @@ message RefreshTokenRequest {
   string refresh_token = 1;
 }
 
+message LoginResponse {
+  Session session = 1;
+}
+
+message RefreshTokenResponse {
+  Session session = 1;
+}
+
 message LogoutRequest {
   string refresh_token = 1;
 }
@@ -30,6 +38,10 @@ message LogoutRequest {
 message LogoutResponse {}
 
 message MeRequest {}
+
+message MeResponse {
+  User user = 1;
+}
 
 message Session {
   string access_token = 1;

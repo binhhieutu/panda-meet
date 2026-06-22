@@ -8,7 +8,7 @@ import "panda/meet/v1/common.proto";
 
 service ChatService {
   rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse);
-  rpc SendMessage(SendMessageRequest) returns (ChatMessage);
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
 }
 
 message ListMessagesRequest {
@@ -25,4 +25,8 @@ message ListMessagesResponse {
 message SendMessageRequest {
   string room_id = 1;
   string body = 2;
+}
+
+message SendMessageResponse {
+  ChatMessage message = 1;
 }

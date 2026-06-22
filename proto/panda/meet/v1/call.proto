@@ -7,8 +7,8 @@ option go_package = "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1
 import "panda/meet/v1/common.proto";
 
 service CallService {
-  rpc StartDirectCall(StartDirectCallRequest) returns (JoinCallResponse);
-  rpc StartGroupCall(StartGroupCallRequest) returns (JoinCallResponse);
+  rpc StartDirectCall(StartDirectCallRequest) returns (StartDirectCallResponse);
+  rpc StartGroupCall(StartGroupCallRequest) returns (StartGroupCallResponse);
   rpc JoinCall(JoinCallRequest) returns (JoinCallResponse);
   rpc EndCall(EndCallRequest) returns (EndCallResponse);
 }
@@ -17,8 +17,18 @@ message StartDirectCallRequest {
   string peer_user_id = 1;
 }
 
+message StartDirectCallResponse {
+  CallSession call = 1;
+  LiveKitJoin livekit = 2;
+}
+
 message StartGroupCallRequest {
   string room_id = 1;
+}
+
+message StartGroupCallResponse {
+  CallSession call = 1;
+  LiveKitJoin livekit = 2;
 }
 
 message JoinCallRequest {

@@ -8,9 +8,9 @@ import "panda/meet/v1/common.proto";
 
 service RoomService {
   rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
-  rpc CreateDirectRoom(CreateDirectRoomRequest) returns (Room);
-  rpc CreateGroupRoom(CreateGroupRoomRequest) returns (Room);
-  rpc GetRoom(GetRoomRequest) returns (Room);
+  rpc CreateDirectRoom(CreateDirectRoomRequest) returns (CreateDirectRoomResponse);
+  rpc CreateGroupRoom(CreateGroupRoomRequest) returns (CreateGroupRoomResponse);
+  rpc GetRoom(GetRoomRequest) returns (GetRoomResponse);
 }
 
 message ListRoomsRequest {}
@@ -23,11 +23,23 @@ message CreateDirectRoomRequest {
   string peer_user_id = 1;
 }
 
+message CreateDirectRoomResponse {
+  Room room = 1;
+}
+
 message CreateGroupRoomRequest {
   string name = 1;
   repeated string member_user_ids = 2;
 }
 
+message CreateGroupRoomResponse {
+  Room room = 1;
+}
+
 message GetRoomRequest {
   string room_id = 1;
+}
+
+message GetRoomResponse {
+  Room room = 1;
 }

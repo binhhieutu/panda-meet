@@ -675,11 +675,14 @@ func TestRPCLoginReturnsSessionWithoutPasswordHash(t *testing.T) {
 	if service.loginInput.WorkspaceID != user.WorkspaceID || service.loginInput.Email != user.Email {
 		t.Fatalf("login input = %+v, want workspace/email from request", service.loginInput)
 	}
-	if resp.Msg.AccessToken != "access" || resp.Msg.RefreshToken != "refresh" {
-		t.Fatalf("session = %+v", resp.Msg)
+	if resp.Msg.Session == nil {
+		t.Fatal("session is nil")
 	}
-	if resp.Msg.User == nil || resp.Msg.User.Email != user.Email || resp.Msg.User.DisplayName != user.DisplayName {
-		t.Fatalf("user = %+v, want safe auth user", resp.Msg.User)
+	if resp.Msg.Session.AccessToken != "access" || resp.Msg.Session.RefreshToken != "refresh" {
+		t.Fatalf("session = %+v", resp.Msg.Session)
+	}
+	if resp.Msg.Session.User == nil || resp.Msg.Session.User.Email != user.Email || resp.Msg.Session.User.DisplayName != user.DisplayName {
+		t.Fatalf("user = %+v, want safe auth user", resp.Msg.Session.User)
 	}
 }
 
@@ -705,8 +708,11 @@ func TestRPCMeUsesBearerAccessToken(t *testing.T) {
 	if service.meUserID != user.ID {
 		t.Fatalf("me user id = %s, want %s", service.meUserID, user.ID)
 	}
-	if resp.Msg.Email != user.Email {
-		t.Fatalf("email = %q, want %q", resp.Msg.Email, user.Email)
+	if resp.Msg.User == nil {
+		t.Fatal("user is nil")
+	}
+	if resp.Msg.User.Email != user.Email {
+		t.Fatalf("email = %q, want %q", resp.Msg.User.Email, user.Email)
 	}
 }
 
@@ -796,7 +802,7 @@ func NewRPCHandler(service authService, tokenMaker *platformauth.TokenMaker) (st
 	return path, handler, nil
 }
 
-func (h *rpcHandler) Login(ctx context.Context, req *connect.Request[meetv1.LoginRequest]) (*connect.Response[meetv1.Session], error) {
+func (h *rpcHandler) Login(ctx context.Context, req *connect.Request[meetv1.LoginRequest]) (*connect.Response[meetv1.LoginResponse], error) {
 	workspaceID, err := uuid.Parse(req.Msg.WorkspaceId)
 	if err != nil || strings.TrimSpace(req.Msg.Email) == "" || req.Msg.Password == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errBadRequest)
@@ -809,10 +815,10 @@ func (h *rpcHandler) Login(ctx context.Context, req *connect.Request[meetv1.Logi
 	if err != nil {
 		return nil, mapRPCError(err)
 	}
-	return connect.NewResponse(newRPCSession(session)), nil
+	return connect.NewResponse(&meetv1.LoginResponse{Session: newRPCSession(session)}), nil
 }
 
-func (h *rpcHandler) RefreshToken(ctx context.Context, req *connect.Request[meetv1.RefreshTokenRequest]) (*connect.Response[meetv1.Session], error) {
+func (h *rpcHandler) RefreshToken(ctx context.Context, req *connect.Request[meetv1.RefreshTokenRequest]) (*connect.Response[meetv1.RefreshTokenResponse], error) {
 	if strings.TrimSpace(req.Msg.RefreshToken) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errBadRequest)
 	}
@@ -820,7 +826,7 @@ func (h *rpcHandler) RefreshToken(ctx context.Context, req *connect.Request[meet
 	if err != nil {
 		return nil, mapRPCError(err)
 	}
-	return connect.NewResponse(newRPCSession(session)), nil
+	return connect.NewResponse(&meetv1.RefreshTokenResponse{Session: newRPCSession(session)}), nil
 }
 
 func (h *rpcHandler) Logout(ctx context.Context, req *connect.Request[meetv1.LogoutRequest]) (*connect.Response[meetv1.LogoutResponse], error) {
@@ -833,7 +839,7 @@ func (h *rpcHandler) Logout(ctx context.Context, req *connect.Request[meetv1.Log
 	return connect.NewResponse(&meetv1.LogoutResponse{}), nil
 }
 
-func (h *rpcHandler) Me(ctx context.Context, req *connect.Request[meetv1.MeRequest]) (*connect.Response[meetv1.User], error) {
+func (h *rpcHandler) Me(ctx context.Context, req *connect.Request[meetv1.MeRequest]) (*connect.Response[meetv1.MeResponse], error) {
 	rawToken, ok := bearerToken(req.Header().Get("Authorization"))
 	if !ok {
 		return nil, mapRPCError(ErrUnauthorized)
@@ -850,7 +856,7 @@ func (h *rpcHandler) Me(ctx context.Context, req *connect.Request[meetv1.MeReque
 	if err != nil {
 		return nil, mapRPCError(err)
 	}
-	return connect.NewResponse(newRPCUser(user)), nil
+	return connect.NewResponse(&meetv1.MeResponse{User: newRPCUser(user)}), nil
 }
 
 func newRPCSession(session Session) *meetv1.Session {
