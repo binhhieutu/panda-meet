@@ -47,3 +47,15 @@ func TestReadyzReturnsOK(t *testing.T) {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
 }
+
+func TestRouterSetsRequestIDHeader(t *testing.T) {
+	router := NewRouter(testConfig(), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	rec := httptest.NewRecorder()
+
+	router.ServeHTTP(rec, req)
+
+	if rec.Header().Get("X-Request-Id") == "" {
+		t.Fatal("X-Request-Id header is empty")
+	}
+}

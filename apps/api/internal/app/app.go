@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/binhhieutu/panda-meet/apps/api/internal/config"
+	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/httpx"
 )
 
 func NewRouter(cfg config.Config, logger *slog.Logger) http.Handler {
@@ -24,7 +25,7 @@ func NewRouter(cfg config.Config, logger *slog.Logger) http.Handler {
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 	})
-	return logRequests(logger, mux)
+	return httpx.RequestIDMiddleware(logRequests(logger, mux))
 }
 
 func Run(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
@@ -62,6 +63,7 @@ func logRequests(logger *slog.Logger, next http.Handler) http.Handler {
 		started := time.Now()
 		next.ServeHTTP(w, r)
 		logger.Info("http request",
+			slog.String("request_id", httpx.RequestIDFromContext(r.Context())),
 			slog.String("method", r.Method),
 			slog.String("path", r.URL.Path),
 			slog.Duration("duration", time.Since(started)),
