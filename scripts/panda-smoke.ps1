@@ -4,6 +4,7 @@ $baseUrl = $env:PANDA_API_URL
 if ([string]::IsNullOrWhiteSpace($baseUrl)) {
   $baseUrl = "http://127.0.0.1:8080"
 }
+$baseUrl = $baseUrl.TrimEnd("/")
 
 $health = Invoke-WebRequest -Uri "$baseUrl/healthz" -UseBasicParsing
 if ($health.StatusCode -ne 200 -or $health.Content -ne "ok`n") {

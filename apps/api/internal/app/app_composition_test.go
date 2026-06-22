@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/binhhieutu/panda-meet/apps/api/ent"
 	authmodule "github.com/binhhieutu/panda-meet/apps/api/internal/modules/auth"
 	platformauth "github.com/binhhieutu/panda-meet/apps/api/internal/platform/auth"
 	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/database"
@@ -52,9 +53,35 @@ func TestComposeAppReturnsDatabaseOpenError(t *testing.T) {
 	}
 }
 
+func TestComposeAppClosesDatabaseWhenAuthEntClientIsNil(t *testing.T) {
+	fakeDB := &fakeAppDatabase{}
+
+	router, cleanup, err := composeApp(context.Background(), testConfig(), testLogger(), runtimeDeps{
+		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
+			return fakeDB, nil
+		},
+	})
+
+	if err == nil {
+		t.Fatal("composeApp() error is nil, want auth ent client error")
+	}
+	if !strings.Contains(err.Error(), "auth ent client is nil") {
+		t.Fatalf("composeApp() error = %v, want auth ent client context", err)
+	}
+	if fakeDB.closeCalls != 1 {
+		t.Fatalf("database close calls = %d, want 1", fakeDB.closeCalls)
+	}
+	if router != nil {
+		t.Fatal("composeApp() returned a handler after auth ent client error")
+	}
+	if cleanup != nil {
+		t.Fatal("composeApp() returned cleanup after auth ent client error")
+	}
+}
+
 func TestComposeAppClosesDatabaseWhenAuthHandlerFails(t *testing.T) {
 	handlerErr := errors.New("handler failed")
-	fakeDB := &fakeAppDatabase{}
+	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
 
 	_, _, err := composeApp(context.Background(), testConfig(), testLogger(), runtimeDeps{
 		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
@@ -74,7 +101,7 @@ func TestComposeAppClosesDatabaseWhenAuthHandlerFails(t *testing.T) {
 }
 
 func TestComposeAppMountsAuthHandlerWithoutRealDatabase(t *testing.T) {
-	fakeDB := &fakeAppDatabase{}
+	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
 	authHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/auth/me" {
 			t.Fatalf("auth path = %s, want /api/auth/me", r.URL.Path)
@@ -114,10 +141,11 @@ func testLogger() *slog.Logger {
 
 type fakeAppDatabase struct {
 	closeCalls int
+	client     authEntClient
 }
 
 func (d *fakeAppDatabase) authClient() authEntClient {
-	return nil
+	return d.client
 }
 
 func (d *fakeAppDatabase) Close() error {

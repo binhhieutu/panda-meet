@@ -55,7 +55,13 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		return nil, nil, fmt.Errorf("open database: %w", err)
 	}
 
-	repository := authmodule.NewEntRepository(db.authClient())
+	authClient := db.authClient()
+	if authClient == nil {
+		closeErr := db.Close()
+		return nil, nil, errors.Join(errors.New("auth ent client is nil"), closeErr)
+	}
+
+	repository := authmodule.NewEntRepository(authClient)
 	service := authmodule.NewService(authmodule.ServiceConfig{
 		Users:      repository,
 		Tokens:     repository,
