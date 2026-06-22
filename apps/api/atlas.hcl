@@ -1,0 +1,23 @@
+data "external_schema" "ent" {
+  program = [
+    "go",
+    "run",
+    "-mod=mod",
+    "entgo.io/ent/cmd/ent",
+    "schema",
+    "./ent/schema",
+  ]
+}
+
+env "local" {
+  src = data.external_schema.ent.url
+  dev = "docker://postgres/16/panda_meet_dev"
+  migration {
+    dir = "file://ent/migrate/migrations"
+  }
+  format {
+    migrate {
+      diff = "{{ sql . \"  \" }}"
+    }
+  }
+}
