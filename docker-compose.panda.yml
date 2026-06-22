@@ -1,0 +1,59 @@
+services:
+  panda-api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      APP_ENV: local
+      HTTP_ADDR: :8080
+      PUBLIC_URL: http://127.0.0.1:8080
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/panda_meet?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: local-dev-secret-change-me-32-chars
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: panda_meet
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d panda_meet"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - panda_postgres:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  openobserve:
+    image: public.ecr.aws/zinclabs/openobserve:latest
+    environment:
+      ZO_ROOT_USER_EMAIL: admin@panda.local
+      ZO_ROOT_USER_PASSWORD: PandaMeet123!
+    ports:
+      - "5080:5080"
+    volumes:
+      - panda_openobserve:/data
+
+volumes:
+  panda_postgres:
+  panda_openobserve:
