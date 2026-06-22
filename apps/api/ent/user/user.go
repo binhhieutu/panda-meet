@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -28,8 +29,80 @@ const (
 	FieldRole = "role"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
+	// EdgeWorkspace holds the string denoting the workspace edge name in mutations.
+	EdgeWorkspace = "workspace"
+	// EdgeRefreshTokens holds the string denoting the refresh_tokens edge name in mutations.
+	EdgeRefreshTokens = "refresh_tokens"
+	// EdgeCreatedRooms holds the string denoting the created_rooms edge name in mutations.
+	EdgeCreatedRooms = "created_rooms"
+	// EdgeSentMessages holds the string denoting the sent_messages edge name in mutations.
+	EdgeSentMessages = "sent_messages"
+	// EdgeStartedCallSessions holds the string denoting the started_call_sessions edge name in mutations.
+	EdgeStartedCallSessions = "started_call_sessions"
+	// EdgeCallParticipants holds the string denoting the call_participants edge name in mutations.
+	EdgeCallParticipants = "call_participants"
+	// EdgeStartedRecordings holds the string denoting the started_recordings edge name in mutations.
+	EdgeStartedRecordings = "started_recordings"
+	// EdgeRoomMembers holds the string denoting the room_members edge name in mutations.
+	EdgeRoomMembers = "room_members"
 	// Table holds the table name of the user in the database.
 	Table = "users"
+	// WorkspaceTable is the table that holds the workspace relation/edge.
+	WorkspaceTable = "users"
+	// WorkspaceInverseTable is the table name for the Workspace entity.
+	// It exists in this package in order to avoid circular dependency with the "workspace" package.
+	WorkspaceInverseTable = "workspaces"
+	// WorkspaceColumn is the table column denoting the workspace relation/edge.
+	WorkspaceColumn = "workspace_id"
+	// RefreshTokensTable is the table that holds the refresh_tokens relation/edge.
+	RefreshTokensTable = "refresh_tokens"
+	// RefreshTokensInverseTable is the table name for the RefreshToken entity.
+	// It exists in this package in order to avoid circular dependency with the "refreshtoken" package.
+	RefreshTokensInverseTable = "refresh_tokens"
+	// RefreshTokensColumn is the table column denoting the refresh_tokens relation/edge.
+	RefreshTokensColumn = "user_id"
+	// CreatedRoomsTable is the table that holds the created_rooms relation/edge.
+	CreatedRoomsTable = "rooms"
+	// CreatedRoomsInverseTable is the table name for the Room entity.
+	// It exists in this package in order to avoid circular dependency with the "room" package.
+	CreatedRoomsInverseTable = "rooms"
+	// CreatedRoomsColumn is the table column denoting the created_rooms relation/edge.
+	CreatedRoomsColumn = "created_by"
+	// SentMessagesTable is the table that holds the sent_messages relation/edge.
+	SentMessagesTable = "messages"
+	// SentMessagesInverseTable is the table name for the Message entity.
+	// It exists in this package in order to avoid circular dependency with the "message" package.
+	SentMessagesInverseTable = "messages"
+	// SentMessagesColumn is the table column denoting the sent_messages relation/edge.
+	SentMessagesColumn = "sender_id"
+	// StartedCallSessionsTable is the table that holds the started_call_sessions relation/edge.
+	StartedCallSessionsTable = "call_sessions"
+	// StartedCallSessionsInverseTable is the table name for the CallSession entity.
+	// It exists in this package in order to avoid circular dependency with the "callsession" package.
+	StartedCallSessionsInverseTable = "call_sessions"
+	// StartedCallSessionsColumn is the table column denoting the started_call_sessions relation/edge.
+	StartedCallSessionsColumn = "started_by"
+	// CallParticipantsTable is the table that holds the call_participants relation/edge.
+	CallParticipantsTable = "call_participants"
+	// CallParticipantsInverseTable is the table name for the CallParticipant entity.
+	// It exists in this package in order to avoid circular dependency with the "callparticipant" package.
+	CallParticipantsInverseTable = "call_participants"
+	// CallParticipantsColumn is the table column denoting the call_participants relation/edge.
+	CallParticipantsColumn = "user_id"
+	// StartedRecordingsTable is the table that holds the started_recordings relation/edge.
+	StartedRecordingsTable = "recordings"
+	// StartedRecordingsInverseTable is the table name for the Recording entity.
+	// It exists in this package in order to avoid circular dependency with the "recording" package.
+	StartedRecordingsInverseTable = "recordings"
+	// StartedRecordingsColumn is the table column denoting the started_recordings relation/edge.
+	StartedRecordingsColumn = "started_by"
+	// RoomMembersTable is the table that holds the room_members relation/edge.
+	RoomMembersTable = "room_members"
+	// RoomMembersInverseTable is the table name for the RoomMember entity.
+	// It exists in this package in order to avoid circular dependency with the "roommember" package.
+	RoomMembersInverseTable = "room_members"
+	// RoomMembersColumn is the table column denoting the room_members relation/edge.
+	RoomMembersColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -112,4 +185,165 @@ func ByRole(opts ...sql.OrderTermOption) OrderOption {
 // ByCreatedAt orders the results by the created_at field.
 func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
+}
+
+// ByWorkspaceField orders the results by workspace field.
+func ByWorkspaceField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newWorkspaceStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByRefreshTokensCount orders the results by refresh_tokens count.
+func ByRefreshTokensCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newRefreshTokensStep(), opts...)
+	}
+}
+
+// ByRefreshTokens orders the results by refresh_tokens terms.
+func ByRefreshTokens(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newRefreshTokensStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByCreatedRoomsCount orders the results by created_rooms count.
+func ByCreatedRoomsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCreatedRoomsStep(), opts...)
+	}
+}
+
+// ByCreatedRooms orders the results by created_rooms terms.
+func ByCreatedRooms(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCreatedRoomsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// BySentMessagesCount orders the results by sent_messages count.
+func BySentMessagesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSentMessagesStep(), opts...)
+	}
+}
+
+// BySentMessages orders the results by sent_messages terms.
+func BySentMessages(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSentMessagesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByStartedCallSessionsCount orders the results by started_call_sessions count.
+func ByStartedCallSessionsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newStartedCallSessionsStep(), opts...)
+	}
+}
+
+// ByStartedCallSessions orders the results by started_call_sessions terms.
+func ByStartedCallSessions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newStartedCallSessionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByCallParticipantsCount orders the results by call_participants count.
+func ByCallParticipantsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCallParticipantsStep(), opts...)
+	}
+}
+
+// ByCallParticipants orders the results by call_participants terms.
+func ByCallParticipants(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCallParticipantsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByStartedRecordingsCount orders the results by started_recordings count.
+func ByStartedRecordingsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newStartedRecordingsStep(), opts...)
+	}
+}
+
+// ByStartedRecordings orders the results by started_recordings terms.
+func ByStartedRecordings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newStartedRecordingsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByRoomMembersCount orders the results by room_members count.
+func ByRoomMembersCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newRoomMembersStep(), opts...)
+	}
+}
+
+// ByRoomMembers orders the results by room_members terms.
+func ByRoomMembers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newRoomMembersStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+func newWorkspaceStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(WorkspaceInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, WorkspaceTable, WorkspaceColumn),
+	)
+}
+func newRefreshTokensStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(RefreshTokensInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, RefreshTokensTable, RefreshTokensColumn),
+	)
+}
+func newCreatedRoomsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CreatedRoomsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CreatedRoomsTable, CreatedRoomsColumn),
+	)
+}
+func newSentMessagesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SentMessagesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SentMessagesTable, SentMessagesColumn),
+	)
+}
+func newStartedCallSessionsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(StartedCallSessionsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, StartedCallSessionsTable, StartedCallSessionsColumn),
+	)
+}
+func newCallParticipantsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CallParticipantsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CallParticipantsTable, CallParticipantsColumn),
+	)
+}
+func newStartedRecordingsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(StartedRecordingsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, StartedRecordingsTable, StartedRecordingsColumn),
+	)
+}
+func newRoomMembersStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(RoomMembersInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, RoomMembersTable, RoomMembersColumn),
+	)
 }

@@ -11,18 +11,24 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/callsession"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/recording"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/workspace"
 	"github.com/google/uuid"
 )
 
 // RecordingQuery is the builder for querying Recording entities.
 type RecordingQuery struct {
 	config
-	ctx        *QueryContext
-	order      []recording.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Recording
+	ctx             *QueryContext
+	order           []recording.OrderOption
+	inters          []Interceptor
+	predicates      []predicate.Recording
+	withWorkspace   *WorkspaceQuery
+	withCallSession *CallSessionQuery
+	withStarter     *UserQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -57,6 +63,72 @@ func (_q *RecordingQuery) Unique(unique bool) *RecordingQuery {
 func (_q *RecordingQuery) Order(o ...recording.OrderOption) *RecordingQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryWorkspace chains the current query on the "workspace" edge.
+func (_q *RecordingQuery) QueryWorkspace() *WorkspaceQuery {
+	query := (&WorkspaceClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(recording.Table, recording.FieldID, selector),
+			sqlgraph.To(workspace.Table, workspace.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, recording.WorkspaceTable, recording.WorkspaceColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCallSession chains the current query on the "call_session" edge.
+func (_q *RecordingQuery) QueryCallSession() *CallSessionQuery {
+	query := (&CallSessionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(recording.Table, recording.FieldID, selector),
+			sqlgraph.To(callsession.Table, callsession.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, recording.CallSessionTable, recording.CallSessionColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryStarter chains the current query on the "starter" edge.
+func (_q *RecordingQuery) QueryStarter() *UserQuery {
+	query := (&UserClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(recording.Table, recording.FieldID, selector),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, recording.StarterTable, recording.StarterColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first Recording entity from the query.
@@ -246,15 +318,51 @@ func (_q *RecordingQuery) Clone() *RecordingQuery {
 		return nil
 	}
 	return &RecordingQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]recording.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Recording{}, _q.predicates...),
+		config:          _q.config,
+		ctx:             _q.ctx.Clone(),
+		order:           append([]recording.OrderOption{}, _q.order...),
+		inters:          append([]Interceptor{}, _q.inters...),
+		predicates:      append([]predicate.Recording{}, _q.predicates...),
+		withWorkspace:   _q.withWorkspace.Clone(),
+		withCallSession: _q.withCallSession.Clone(),
+		withStarter:     _q.withStarter.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithWorkspace tells the query-builder to eager-load the nodes that are connected to
+// the "workspace" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *RecordingQuery) WithWorkspace(opts ...func(*WorkspaceQuery)) *RecordingQuery {
+	query := (&WorkspaceClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withWorkspace = query
+	return _q
+}
+
+// WithCallSession tells the query-builder to eager-load the nodes that are connected to
+// the "call_session" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *RecordingQuery) WithCallSession(opts ...func(*CallSessionQuery)) *RecordingQuery {
+	query := (&CallSessionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCallSession = query
+	return _q
+}
+
+// WithStarter tells the query-builder to eager-load the nodes that are connected to
+// the "starter" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *RecordingQuery) WithStarter(opts ...func(*UserQuery)) *RecordingQuery {
+	query := (&UserClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withStarter = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -333,8 +441,13 @@ func (_q *RecordingQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *RecordingQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Recording, error) {
 	var (
-		nodes = []*Recording{}
-		_spec = _q.querySpec()
+		nodes       = []*Recording{}
+		_spec       = _q.querySpec()
+		loadedTypes = [3]bool{
+			_q.withWorkspace != nil,
+			_q.withCallSession != nil,
+			_q.withStarter != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Recording).scanValues(nil, columns)
@@ -342,6 +455,7 @@ func (_q *RecordingQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Re
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &Recording{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -353,7 +467,113 @@ func (_q *RecordingQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Re
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withWorkspace; query != nil {
+		if err := _q.loadWorkspace(ctx, query, nodes, nil,
+			func(n *Recording, e *Workspace) { n.Edges.Workspace = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCallSession; query != nil {
+		if err := _q.loadCallSession(ctx, query, nodes, nil,
+			func(n *Recording, e *CallSession) { n.Edges.CallSession = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withStarter; query != nil {
+		if err := _q.loadStarter(ctx, query, nodes, nil,
+			func(n *Recording, e *User) { n.Edges.Starter = e }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *RecordingQuery) loadWorkspace(ctx context.Context, query *WorkspaceQuery, nodes []*Recording, init func(*Recording), assign func(*Recording, *Workspace)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Recording)
+	for i := range nodes {
+		fk := nodes[i].WorkspaceID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(workspace.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "workspace_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *RecordingQuery) loadCallSession(ctx context.Context, query *CallSessionQuery, nodes []*Recording, init func(*Recording), assign func(*Recording, *CallSession)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Recording)
+	for i := range nodes {
+		fk := nodes[i].CallSessionID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(callsession.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "call_session_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *RecordingQuery) loadStarter(ctx context.Context, query *UserQuery, nodes []*Recording, init func(*Recording), assign func(*Recording, *User)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Recording)
+	for i := range nodes {
+		fk := nodes[i].StartedBy
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(user.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "started_by" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
 }
 
 func (_q *RecordingQuery) sqlCount(ctx context.Context) (int, error) {
@@ -380,6 +600,15 @@ func (_q *RecordingQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != recording.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withWorkspace != nil {
+			_spec.Node.AddColumnOnce(recording.FieldWorkspaceID)
+		}
+		if _q.withCallSession != nil {
+			_spec.Node.AddColumnOnce(recording.FieldCallSessionID)
+		}
+		if _q.withStarter != nil {
+			_spec.Node.AddColumnOnce(recording.FieldStartedBy)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

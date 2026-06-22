@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -32,8 +33,35 @@ const (
 	FieldEndedAt = "ended_at"
 	// FieldDurationSeconds holds the string denoting the duration_seconds field in the database.
 	FieldDurationSeconds = "duration_seconds"
+	// EdgeWorkspace holds the string denoting the workspace edge name in mutations.
+	EdgeWorkspace = "workspace"
+	// EdgeCallSession holds the string denoting the call_session edge name in mutations.
+	EdgeCallSession = "call_session"
+	// EdgeStarter holds the string denoting the starter edge name in mutations.
+	EdgeStarter = "starter"
 	// Table holds the table name of the recording in the database.
 	Table = "recordings"
+	// WorkspaceTable is the table that holds the workspace relation/edge.
+	WorkspaceTable = "recordings"
+	// WorkspaceInverseTable is the table name for the Workspace entity.
+	// It exists in this package in order to avoid circular dependency with the "workspace" package.
+	WorkspaceInverseTable = "workspaces"
+	// WorkspaceColumn is the table column denoting the workspace relation/edge.
+	WorkspaceColumn = "workspace_id"
+	// CallSessionTable is the table that holds the call_session relation/edge.
+	CallSessionTable = "recordings"
+	// CallSessionInverseTable is the table name for the CallSession entity.
+	// It exists in this package in order to avoid circular dependency with the "callsession" package.
+	CallSessionInverseTable = "call_sessions"
+	// CallSessionColumn is the table column denoting the call_session relation/edge.
+	CallSessionColumn = "call_session_id"
+	// StarterTable is the table that holds the starter relation/edge.
+	StarterTable = "recordings"
+	// StarterInverseTable is the table name for the User entity.
+	// It exists in this package in order to avoid circular dependency with the "user" package.
+	StarterInverseTable = "users"
+	// StarterColumn is the table column denoting the starter relation/edge.
+	StarterColumn = "started_by"
 )
 
 // Columns holds all SQL columns for recording fields.
@@ -120,4 +148,46 @@ func ByEndedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByDurationSeconds orders the results by the duration_seconds field.
 func ByDurationSeconds(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDurationSeconds, opts...).ToFunc()
+}
+
+// ByWorkspaceField orders the results by workspace field.
+func ByWorkspaceField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newWorkspaceStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByCallSessionField orders the results by call_session field.
+func ByCallSessionField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCallSessionStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByStarterField orders the results by starter field.
+func ByStarterField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newStarterStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newWorkspaceStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(WorkspaceInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, WorkspaceTable, WorkspaceColumn),
+	)
+}
+func newCallSessionStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CallSessionInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, CallSessionTable, CallSessionColumn),
+	)
+}
+func newStarterStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(StarterInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, StarterTable, StarterColumn),
+	)
 }

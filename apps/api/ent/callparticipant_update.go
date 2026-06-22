@@ -12,7 +12,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/callparticipant"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/callsession"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
 	"github.com/google/uuid"
 )
 
@@ -105,9 +107,31 @@ func (_u *CallParticipantUpdate) ClearLeftAt() *CallParticipantUpdate {
 	return _u
 }
 
+// SetCallSession sets the "call_session" edge to the CallSession entity.
+func (_u *CallParticipantUpdate) SetCallSession(v *CallSession) *CallParticipantUpdate {
+	return _u.SetCallSessionID(v.ID)
+}
+
+// SetUser sets the "user" edge to the User entity.
+func (_u *CallParticipantUpdate) SetUser(v *User) *CallParticipantUpdate {
+	return _u.SetUserID(v.ID)
+}
+
 // Mutation returns the CallParticipantMutation object of the builder.
 func (_u *CallParticipantUpdate) Mutation() *CallParticipantMutation {
 	return _u.mutation
+}
+
+// ClearCallSession clears the "call_session" edge to the CallSession entity.
+func (_u *CallParticipantUpdate) ClearCallSession() *CallParticipantUpdate {
+	_u.mutation.ClearCallSession()
+	return _u
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (_u *CallParticipantUpdate) ClearUser() *CallParticipantUpdate {
+	_u.mutation.ClearUser()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -149,6 +173,12 @@ func (_u *CallParticipantUpdate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "CallParticipant.status": %w`, err)}
 		}
 	}
+	if _u.mutation.CallSessionCleared() && len(_u.mutation.CallSessionIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CallParticipant.call_session"`)
+	}
+	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CallParticipant.user"`)
+	}
 	return nil
 }
 
@@ -164,12 +194,6 @@ func (_u *CallParticipantUpdate) sqlSave(ctx context.Context) (_node int, err er
 			}
 		}
 	}
-	if value, ok := _u.mutation.CallSessionID(); ok {
-		_spec.SetField(callparticipant.FieldCallSessionID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.UserID(); ok {
-		_spec.SetField(callparticipant.FieldUserID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.LivekitIdentity(); ok {
 		_spec.SetField(callparticipant.FieldLivekitIdentity, field.TypeString, value)
 	}
@@ -181,6 +205,64 @@ func (_u *CallParticipantUpdate) sqlSave(ctx context.Context) (_node int, err er
 	}
 	if _u.mutation.LeftAtCleared() {
 		_spec.ClearField(callparticipant.FieldLeftAt, field.TypeTime)
+	}
+	if _u.mutation.CallSessionCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callparticipant.CallSessionTable,
+			Columns: []string{callparticipant.CallSessionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callsession.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CallSessionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callparticipant.CallSessionTable,
+			Columns: []string{callparticipant.CallSessionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.UserCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callparticipant.UserTable,
+			Columns: []string{callparticipant.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callparticipant.UserTable,
+			Columns: []string{callparticipant.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -278,9 +360,31 @@ func (_u *CallParticipantUpdateOne) ClearLeftAt() *CallParticipantUpdateOne {
 	return _u
 }
 
+// SetCallSession sets the "call_session" edge to the CallSession entity.
+func (_u *CallParticipantUpdateOne) SetCallSession(v *CallSession) *CallParticipantUpdateOne {
+	return _u.SetCallSessionID(v.ID)
+}
+
+// SetUser sets the "user" edge to the User entity.
+func (_u *CallParticipantUpdateOne) SetUser(v *User) *CallParticipantUpdateOne {
+	return _u.SetUserID(v.ID)
+}
+
 // Mutation returns the CallParticipantMutation object of the builder.
 func (_u *CallParticipantUpdateOne) Mutation() *CallParticipantMutation {
 	return _u.mutation
+}
+
+// ClearCallSession clears the "call_session" edge to the CallSession entity.
+func (_u *CallParticipantUpdateOne) ClearCallSession() *CallParticipantUpdateOne {
+	_u.mutation.ClearCallSession()
+	return _u
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (_u *CallParticipantUpdateOne) ClearUser() *CallParticipantUpdateOne {
+	_u.mutation.ClearUser()
+	return _u
 }
 
 // Where appends a list predicates to the CallParticipantUpdate builder.
@@ -335,6 +439,12 @@ func (_u *CallParticipantUpdateOne) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "CallParticipant.status": %w`, err)}
 		}
 	}
+	if _u.mutation.CallSessionCleared() && len(_u.mutation.CallSessionIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CallParticipant.call_session"`)
+	}
+	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "CallParticipant.user"`)
+	}
 	return nil
 }
 
@@ -367,12 +477,6 @@ func (_u *CallParticipantUpdateOne) sqlSave(ctx context.Context) (_node *CallPar
 			}
 		}
 	}
-	if value, ok := _u.mutation.CallSessionID(); ok {
-		_spec.SetField(callparticipant.FieldCallSessionID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.UserID(); ok {
-		_spec.SetField(callparticipant.FieldUserID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.LivekitIdentity(); ok {
 		_spec.SetField(callparticipant.FieldLivekitIdentity, field.TypeString, value)
 	}
@@ -384,6 +488,64 @@ func (_u *CallParticipantUpdateOne) sqlSave(ctx context.Context) (_node *CallPar
 	}
 	if _u.mutation.LeftAtCleared() {
 		_spec.ClearField(callparticipant.FieldLeftAt, field.TypeTime)
+	}
+	if _u.mutation.CallSessionCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callparticipant.CallSessionTable,
+			Columns: []string{callparticipant.CallSessionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callsession.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CallSessionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callparticipant.CallSessionTable,
+			Columns: []string{callparticipant.CallSessionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.UserCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callparticipant.UserTable,
+			Columns: []string{callparticipant.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callparticipant.UserTable,
+			Columns: []string{callparticipant.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &CallParticipant{config: _u.config}
 	_spec.Assign = _node.assignValues

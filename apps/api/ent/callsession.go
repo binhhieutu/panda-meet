@@ -10,6 +10,9 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/callsession"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/room"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/workspace"
 	"github.com/google/uuid"
 )
 
@@ -33,8 +36,79 @@ type CallSession struct {
 	// StartedAt holds the value of the "started_at" field.
 	StartedAt time.Time `json:"started_at,omitempty"`
 	// EndedAt holds the value of the "ended_at" field.
-	EndedAt      *time.Time `json:"ended_at,omitempty"`
+	EndedAt *time.Time `json:"ended_at,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CallSessionQuery when eager-loading is set.
+	Edges        CallSessionEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CallSessionEdges holds the relations/edges for other nodes in the graph.
+type CallSessionEdges struct {
+	// Workspace holds the value of the workspace edge.
+	Workspace *Workspace `json:"workspace,omitempty"`
+	// Room holds the value of the room edge.
+	Room *Room `json:"room,omitempty"`
+	// Starter holds the value of the starter edge.
+	Starter *User `json:"starter,omitempty"`
+	// Participants holds the value of the participants edge.
+	Participants []*CallParticipant `json:"participants,omitempty"`
+	// Recordings holds the value of the recordings edge.
+	Recordings []*Recording `json:"recordings,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [5]bool
+}
+
+// WorkspaceOrErr returns the Workspace value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CallSessionEdges) WorkspaceOrErr() (*Workspace, error) {
+	if e.Workspace != nil {
+		return e.Workspace, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: workspace.Label}
+	}
+	return nil, &NotLoadedError{edge: "workspace"}
+}
+
+// RoomOrErr returns the Room value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CallSessionEdges) RoomOrErr() (*Room, error) {
+	if e.Room != nil {
+		return e.Room, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: room.Label}
+	}
+	return nil, &NotLoadedError{edge: "room"}
+}
+
+// StarterOrErr returns the Starter value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CallSessionEdges) StarterOrErr() (*User, error) {
+	if e.Starter != nil {
+		return e.Starter, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: user.Label}
+	}
+	return nil, &NotLoadedError{edge: "starter"}
+}
+
+// ParticipantsOrErr returns the Participants value or an error if the edge
+// was not loaded in eager-loading.
+func (e CallSessionEdges) ParticipantsOrErr() ([]*CallParticipant, error) {
+	if e.loadedTypes[3] {
+		return e.Participants, nil
+	}
+	return nil, &NotLoadedError{edge: "participants"}
+}
+
+// RecordingsOrErr returns the Recordings value or an error if the edge
+// was not loaded in eager-loading.
+func (e CallSessionEdges) RecordingsOrErr() ([]*Recording, error) {
+	if e.loadedTypes[4] {
+		return e.Recordings, nil
+	}
+	return nil, &NotLoadedError{edge: "recordings"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -129,6 +203,31 @@ func (_m *CallSession) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CallSession) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryWorkspace queries the "workspace" edge of the CallSession entity.
+func (_m *CallSession) QueryWorkspace() *WorkspaceQuery {
+	return NewCallSessionClient(_m.config).QueryWorkspace(_m)
+}
+
+// QueryRoom queries the "room" edge of the CallSession entity.
+func (_m *CallSession) QueryRoom() *RoomQuery {
+	return NewCallSessionClient(_m.config).QueryRoom(_m)
+}
+
+// QueryStarter queries the "starter" edge of the CallSession entity.
+func (_m *CallSession) QueryStarter() *UserQuery {
+	return NewCallSessionClient(_m.config).QueryStarter(_m)
+}
+
+// QueryParticipants queries the "participants" edge of the CallSession entity.
+func (_m *CallSession) QueryParticipants() *CallParticipantQuery {
+	return NewCallSessionClient(_m.config).QueryParticipants(_m)
+}
+
+// QueryRecordings queries the "recordings" edge of the CallSession entity.
+func (_m *CallSession) QueryRecordings() *RecordingQuery {
+	return NewCallSessionClient(_m.config).QueryRecordings(_m)
 }
 
 // Update returns a builder for updating this CallSession.

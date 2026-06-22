@@ -10,7 +10,9 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/room"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/roommember"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
 	"github.com/google/uuid"
 )
 
@@ -73,6 +75,16 @@ func (_c *RoomMemberCreate) SetNillableID(v *uuid.UUID) *RoomMemberCreate {
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// SetRoom sets the "room" edge to the Room entity.
+func (_c *RoomMemberCreate) SetRoom(v *Room) *RoomMemberCreate {
+	return _c.SetRoomID(v.ID)
+}
+
+// SetUser sets the "user" edge to the User entity.
+func (_c *RoomMemberCreate) SetUser(v *User) *RoomMemberCreate {
+	return _c.SetUserID(v.ID)
 }
 
 // Mutation returns the RoomMemberMutation object of the builder.
@@ -143,6 +155,12 @@ func (_c *RoomMemberCreate) check() error {
 	if _, ok := _c.mutation.JoinedAt(); !ok {
 		return &ValidationError{Name: "joined_at", err: errors.New(`ent: missing required field "RoomMember.joined_at"`)}
 	}
+	if len(_c.mutation.RoomIDs()) == 0 {
+		return &ValidationError{Name: "room", err: errors.New(`ent: missing required edge "RoomMember.room"`)}
+	}
+	if len(_c.mutation.UserIDs()) == 0 {
+		return &ValidationError{Name: "user", err: errors.New(`ent: missing required edge "RoomMember.user"`)}
+	}
 	return nil
 }
 
@@ -178,14 +196,6 @@ func (_c *RoomMemberCreate) createSpec() (*RoomMember, *sqlgraph.CreateSpec) {
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.RoomID(); ok {
-		_spec.SetField(roommember.FieldRoomID, field.TypeUUID, value)
-		_node.RoomID = value
-	}
-	if value, ok := _c.mutation.UserID(); ok {
-		_spec.SetField(roommember.FieldUserID, field.TypeUUID, value)
-		_node.UserID = value
-	}
 	if value, ok := _c.mutation.Role(); ok {
 		_spec.SetField(roommember.FieldRole, field.TypeString, value)
 		_node.Role = value
@@ -193,6 +203,40 @@ func (_c *RoomMemberCreate) createSpec() (*RoomMember, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.JoinedAt(); ok {
 		_spec.SetField(roommember.FieldJoinedAt, field.TypeTime, value)
 		_node.JoinedAt = value
+	}
+	if nodes := _c.mutation.RoomIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   roommember.RoomTable,
+			Columns: []string{roommember.RoomColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(room.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.RoomID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   roommember.UserTable,
+			Columns: []string{roommember.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.UserID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

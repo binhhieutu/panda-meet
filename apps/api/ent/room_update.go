@@ -10,8 +10,13 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/callsession"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/message"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/room"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/roommember"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/workspace"
 	"github.com/google/uuid"
 )
 
@@ -84,9 +89,145 @@ func (_u *RoomUpdate) SetNillableCreatedBy(v *uuid.UUID) *RoomUpdate {
 	return _u
 }
 
+// SetWorkspace sets the "workspace" edge to the Workspace entity.
+func (_u *RoomUpdate) SetWorkspace(v *Workspace) *RoomUpdate {
+	return _u.SetWorkspaceID(v.ID)
+}
+
+// SetCreatorID sets the "creator" edge to the User entity by ID.
+func (_u *RoomUpdate) SetCreatorID(id uuid.UUID) *RoomUpdate {
+	_u.mutation.SetCreatorID(id)
+	return _u
+}
+
+// SetCreator sets the "creator" edge to the User entity.
+func (_u *RoomUpdate) SetCreator(v *User) *RoomUpdate {
+	return _u.SetCreatorID(v.ID)
+}
+
+// AddRoomMemberIDs adds the "room_members" edge to the RoomMember entity by IDs.
+func (_u *RoomUpdate) AddRoomMemberIDs(ids ...uuid.UUID) *RoomUpdate {
+	_u.mutation.AddRoomMemberIDs(ids...)
+	return _u
+}
+
+// AddRoomMembers adds the "room_members" edges to the RoomMember entity.
+func (_u *RoomUpdate) AddRoomMembers(v ...*RoomMember) *RoomUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddRoomMemberIDs(ids...)
+}
+
+// AddMessageIDs adds the "messages" edge to the Message entity by IDs.
+func (_u *RoomUpdate) AddMessageIDs(ids ...uuid.UUID) *RoomUpdate {
+	_u.mutation.AddMessageIDs(ids...)
+	return _u
+}
+
+// AddMessages adds the "messages" edges to the Message entity.
+func (_u *RoomUpdate) AddMessages(v ...*Message) *RoomUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMessageIDs(ids...)
+}
+
+// AddCallSessionIDs adds the "call_sessions" edge to the CallSession entity by IDs.
+func (_u *RoomUpdate) AddCallSessionIDs(ids ...uuid.UUID) *RoomUpdate {
+	_u.mutation.AddCallSessionIDs(ids...)
+	return _u
+}
+
+// AddCallSessions adds the "call_sessions" edges to the CallSession entity.
+func (_u *RoomUpdate) AddCallSessions(v ...*CallSession) *RoomUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCallSessionIDs(ids...)
+}
+
 // Mutation returns the RoomMutation object of the builder.
 func (_u *RoomUpdate) Mutation() *RoomMutation {
 	return _u.mutation
+}
+
+// ClearWorkspace clears the "workspace" edge to the Workspace entity.
+func (_u *RoomUpdate) ClearWorkspace() *RoomUpdate {
+	_u.mutation.ClearWorkspace()
+	return _u
+}
+
+// ClearCreator clears the "creator" edge to the User entity.
+func (_u *RoomUpdate) ClearCreator() *RoomUpdate {
+	_u.mutation.ClearCreator()
+	return _u
+}
+
+// ClearRoomMembers clears all "room_members" edges to the RoomMember entity.
+func (_u *RoomUpdate) ClearRoomMembers() *RoomUpdate {
+	_u.mutation.ClearRoomMembers()
+	return _u
+}
+
+// RemoveRoomMemberIDs removes the "room_members" edge to RoomMember entities by IDs.
+func (_u *RoomUpdate) RemoveRoomMemberIDs(ids ...uuid.UUID) *RoomUpdate {
+	_u.mutation.RemoveRoomMemberIDs(ids...)
+	return _u
+}
+
+// RemoveRoomMembers removes "room_members" edges to RoomMember entities.
+func (_u *RoomUpdate) RemoveRoomMembers(v ...*RoomMember) *RoomUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveRoomMemberIDs(ids...)
+}
+
+// ClearMessages clears all "messages" edges to the Message entity.
+func (_u *RoomUpdate) ClearMessages() *RoomUpdate {
+	_u.mutation.ClearMessages()
+	return _u
+}
+
+// RemoveMessageIDs removes the "messages" edge to Message entities by IDs.
+func (_u *RoomUpdate) RemoveMessageIDs(ids ...uuid.UUID) *RoomUpdate {
+	_u.mutation.RemoveMessageIDs(ids...)
+	return _u
+}
+
+// RemoveMessages removes "messages" edges to Message entities.
+func (_u *RoomUpdate) RemoveMessages(v ...*Message) *RoomUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMessageIDs(ids...)
+}
+
+// ClearCallSessions clears all "call_sessions" edges to the CallSession entity.
+func (_u *RoomUpdate) ClearCallSessions() *RoomUpdate {
+	_u.mutation.ClearCallSessions()
+	return _u
+}
+
+// RemoveCallSessionIDs removes the "call_sessions" edge to CallSession entities by IDs.
+func (_u *RoomUpdate) RemoveCallSessionIDs(ids ...uuid.UUID) *RoomUpdate {
+	_u.mutation.RemoveCallSessionIDs(ids...)
+	return _u
+}
+
+// RemoveCallSessions removes "call_sessions" edges to CallSession entities.
+func (_u *RoomUpdate) RemoveCallSessions(v ...*CallSession) *RoomUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCallSessionIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -128,6 +269,12 @@ func (_u *RoomUpdate) check() error {
 			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "Room.type": %w`, err)}
 		}
 	}
+	if _u.mutation.WorkspaceCleared() && len(_u.mutation.WorkspaceIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Room.workspace"`)
+	}
+	if _u.mutation.CreatorCleared() && len(_u.mutation.CreatorIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Room.creator"`)
+	}
 	return nil
 }
 
@@ -143,17 +290,204 @@ func (_u *RoomUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
-	if value, ok := _u.mutation.WorkspaceID(); ok {
-		_spec.SetField(room.FieldWorkspaceID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(room.FieldName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(room.FieldType, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(room.FieldCreatedBy, field.TypeUUID, value)
+	if _u.mutation.WorkspaceCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   room.WorkspaceTable,
+			Columns: []string{room.WorkspaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspace.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.WorkspaceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   room.WorkspaceTable,
+			Columns: []string{room.WorkspaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspace.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CreatorCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   room.CreatorTable,
+			Columns: []string{room.CreatorColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CreatorIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   room.CreatorTable,
+			Columns: []string{room.CreatorColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.RoomMembersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.RoomMembersTable,
+			Columns: []string{room.RoomMembersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(roommember.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedRoomMembersIDs(); len(nodes) > 0 && !_u.mutation.RoomMembersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.RoomMembersTable,
+			Columns: []string{room.RoomMembersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(roommember.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RoomMembersIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.RoomMembersTable,
+			Columns: []string{room.RoomMembersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(roommember.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.MessagesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.MessagesTable,
+			Columns: []string{room.MessagesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(message.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMessagesIDs(); len(nodes) > 0 && !_u.mutation.MessagesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.MessagesTable,
+			Columns: []string{room.MessagesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(message.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.MessagesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.MessagesTable,
+			Columns: []string{room.MessagesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(message.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CallSessionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.CallSessionsTable,
+			Columns: []string{room.CallSessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callsession.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCallSessionsIDs(); len(nodes) > 0 && !_u.mutation.CallSessionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.CallSessionsTable,
+			Columns: []string{room.CallSessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CallSessionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.CallSessionsTable,
+			Columns: []string{room.CallSessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -231,9 +565,145 @@ func (_u *RoomUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *RoomUpdateOne {
 	return _u
 }
 
+// SetWorkspace sets the "workspace" edge to the Workspace entity.
+func (_u *RoomUpdateOne) SetWorkspace(v *Workspace) *RoomUpdateOne {
+	return _u.SetWorkspaceID(v.ID)
+}
+
+// SetCreatorID sets the "creator" edge to the User entity by ID.
+func (_u *RoomUpdateOne) SetCreatorID(id uuid.UUID) *RoomUpdateOne {
+	_u.mutation.SetCreatorID(id)
+	return _u
+}
+
+// SetCreator sets the "creator" edge to the User entity.
+func (_u *RoomUpdateOne) SetCreator(v *User) *RoomUpdateOne {
+	return _u.SetCreatorID(v.ID)
+}
+
+// AddRoomMemberIDs adds the "room_members" edge to the RoomMember entity by IDs.
+func (_u *RoomUpdateOne) AddRoomMemberIDs(ids ...uuid.UUID) *RoomUpdateOne {
+	_u.mutation.AddRoomMemberIDs(ids...)
+	return _u
+}
+
+// AddRoomMembers adds the "room_members" edges to the RoomMember entity.
+func (_u *RoomUpdateOne) AddRoomMembers(v ...*RoomMember) *RoomUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddRoomMemberIDs(ids...)
+}
+
+// AddMessageIDs adds the "messages" edge to the Message entity by IDs.
+func (_u *RoomUpdateOne) AddMessageIDs(ids ...uuid.UUID) *RoomUpdateOne {
+	_u.mutation.AddMessageIDs(ids...)
+	return _u
+}
+
+// AddMessages adds the "messages" edges to the Message entity.
+func (_u *RoomUpdateOne) AddMessages(v ...*Message) *RoomUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMessageIDs(ids...)
+}
+
+// AddCallSessionIDs adds the "call_sessions" edge to the CallSession entity by IDs.
+func (_u *RoomUpdateOne) AddCallSessionIDs(ids ...uuid.UUID) *RoomUpdateOne {
+	_u.mutation.AddCallSessionIDs(ids...)
+	return _u
+}
+
+// AddCallSessions adds the "call_sessions" edges to the CallSession entity.
+func (_u *RoomUpdateOne) AddCallSessions(v ...*CallSession) *RoomUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCallSessionIDs(ids...)
+}
+
 // Mutation returns the RoomMutation object of the builder.
 func (_u *RoomUpdateOne) Mutation() *RoomMutation {
 	return _u.mutation
+}
+
+// ClearWorkspace clears the "workspace" edge to the Workspace entity.
+func (_u *RoomUpdateOne) ClearWorkspace() *RoomUpdateOne {
+	_u.mutation.ClearWorkspace()
+	return _u
+}
+
+// ClearCreator clears the "creator" edge to the User entity.
+func (_u *RoomUpdateOne) ClearCreator() *RoomUpdateOne {
+	_u.mutation.ClearCreator()
+	return _u
+}
+
+// ClearRoomMembers clears all "room_members" edges to the RoomMember entity.
+func (_u *RoomUpdateOne) ClearRoomMembers() *RoomUpdateOne {
+	_u.mutation.ClearRoomMembers()
+	return _u
+}
+
+// RemoveRoomMemberIDs removes the "room_members" edge to RoomMember entities by IDs.
+func (_u *RoomUpdateOne) RemoveRoomMemberIDs(ids ...uuid.UUID) *RoomUpdateOne {
+	_u.mutation.RemoveRoomMemberIDs(ids...)
+	return _u
+}
+
+// RemoveRoomMembers removes "room_members" edges to RoomMember entities.
+func (_u *RoomUpdateOne) RemoveRoomMembers(v ...*RoomMember) *RoomUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveRoomMemberIDs(ids...)
+}
+
+// ClearMessages clears all "messages" edges to the Message entity.
+func (_u *RoomUpdateOne) ClearMessages() *RoomUpdateOne {
+	_u.mutation.ClearMessages()
+	return _u
+}
+
+// RemoveMessageIDs removes the "messages" edge to Message entities by IDs.
+func (_u *RoomUpdateOne) RemoveMessageIDs(ids ...uuid.UUID) *RoomUpdateOne {
+	_u.mutation.RemoveMessageIDs(ids...)
+	return _u
+}
+
+// RemoveMessages removes "messages" edges to Message entities.
+func (_u *RoomUpdateOne) RemoveMessages(v ...*Message) *RoomUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMessageIDs(ids...)
+}
+
+// ClearCallSessions clears all "call_sessions" edges to the CallSession entity.
+func (_u *RoomUpdateOne) ClearCallSessions() *RoomUpdateOne {
+	_u.mutation.ClearCallSessions()
+	return _u
+}
+
+// RemoveCallSessionIDs removes the "call_sessions" edge to CallSession entities by IDs.
+func (_u *RoomUpdateOne) RemoveCallSessionIDs(ids ...uuid.UUID) *RoomUpdateOne {
+	_u.mutation.RemoveCallSessionIDs(ids...)
+	return _u
+}
+
+// RemoveCallSessions removes "call_sessions" edges to CallSession entities.
+func (_u *RoomUpdateOne) RemoveCallSessions(v ...*CallSession) *RoomUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCallSessionIDs(ids...)
 }
 
 // Where appends a list predicates to the RoomUpdate builder.
@@ -288,6 +758,12 @@ func (_u *RoomUpdateOne) check() error {
 			return &ValidationError{Name: "type", err: fmt.Errorf(`ent: validator failed for field "Room.type": %w`, err)}
 		}
 	}
+	if _u.mutation.WorkspaceCleared() && len(_u.mutation.WorkspaceIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Room.workspace"`)
+	}
+	if _u.mutation.CreatorCleared() && len(_u.mutation.CreatorIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Room.creator"`)
+	}
 	return nil
 }
 
@@ -320,17 +796,204 @@ func (_u *RoomUpdateOne) sqlSave(ctx context.Context) (_node *Room, err error) {
 			}
 		}
 	}
-	if value, ok := _u.mutation.WorkspaceID(); ok {
-		_spec.SetField(room.FieldWorkspaceID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(room.FieldName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(room.FieldType, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(room.FieldCreatedBy, field.TypeUUID, value)
+	if _u.mutation.WorkspaceCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   room.WorkspaceTable,
+			Columns: []string{room.WorkspaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspace.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.WorkspaceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   room.WorkspaceTable,
+			Columns: []string{room.WorkspaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspace.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CreatorCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   room.CreatorTable,
+			Columns: []string{room.CreatorColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CreatorIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   room.CreatorTable,
+			Columns: []string{room.CreatorColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.RoomMembersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.RoomMembersTable,
+			Columns: []string{room.RoomMembersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(roommember.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedRoomMembersIDs(); len(nodes) > 0 && !_u.mutation.RoomMembersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.RoomMembersTable,
+			Columns: []string{room.RoomMembersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(roommember.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RoomMembersIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.RoomMembersTable,
+			Columns: []string{room.RoomMembersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(roommember.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.MessagesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.MessagesTable,
+			Columns: []string{room.MessagesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(message.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMessagesIDs(); len(nodes) > 0 && !_u.mutation.MessagesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.MessagesTable,
+			Columns: []string{room.MessagesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(message.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.MessagesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.MessagesTable,
+			Columns: []string{room.MessagesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(message.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CallSessionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.CallSessionsTable,
+			Columns: []string{room.CallSessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callsession.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCallSessionsIDs(); len(nodes) > 0 && !_u.mutation.CallSessionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.CallSessionsTable,
+			Columns: []string{room.CallSessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CallSessionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   room.CallSessionsTable,
+			Columns: []string{room.CallSessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &Room{config: _u.config}
 	_spec.Assign = _node.assignValues

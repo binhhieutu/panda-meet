@@ -11,160 +11,284 @@ var (
 	// CallParticipantsColumns holds the columns for the "call_participants" table.
 	CallParticipantsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "call_session_id", Type: field.TypeUUID},
-		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "livekit_identity", Type: field.TypeString},
 		{Name: "status", Type: field.TypeString},
 		{Name: "joined_at", Type: field.TypeTime},
 		{Name: "left_at", Type: field.TypeTime, Nullable: true},
+		{Name: "call_session_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// CallParticipantsTable holds the schema information for the "call_participants" table.
 	CallParticipantsTable = &schema.Table{
 		Name:       "call_participants",
 		Columns:    CallParticipantsColumns,
 		PrimaryKey: []*schema.Column{CallParticipantsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "call_participants_call_sessions_participants",
+				Columns:    []*schema.Column{CallParticipantsColumns[5]},
+				RefColumns: []*schema.Column{CallSessionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "call_participants_users_call_participants",
+				Columns:    []*schema.Column{CallParticipantsColumns[6]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 	}
 	// CallSessionsColumns holds the columns for the "call_sessions" table.
 	CallSessionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "workspace_id", Type: field.TypeUUID},
-		{Name: "room_id", Type: field.TypeUUID},
 		{Name: "livekit_room_name", Type: field.TypeString},
 		{Name: "type", Type: field.TypeString},
 		{Name: "status", Type: field.TypeString},
-		{Name: "started_by", Type: field.TypeUUID},
 		{Name: "started_at", Type: field.TypeTime},
 		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
+		{Name: "room_id", Type: field.TypeUUID},
+		{Name: "started_by", Type: field.TypeUUID},
+		{Name: "workspace_id", Type: field.TypeUUID},
 	}
 	// CallSessionsTable holds the schema information for the "call_sessions" table.
 	CallSessionsTable = &schema.Table{
 		Name:       "call_sessions",
 		Columns:    CallSessionsColumns,
 		PrimaryKey: []*schema.Column{CallSessionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "call_sessions_rooms_call_sessions",
+				Columns:    []*schema.Column{CallSessionsColumns[6]},
+				RefColumns: []*schema.Column{RoomsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "call_sessions_users_started_call_sessions",
+				Columns:    []*schema.Column{CallSessionsColumns[7]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "call_sessions_workspaces_call_sessions",
+				Columns:    []*schema.Column{CallSessionsColumns[8]},
+				RefColumns: []*schema.Column{WorkspacesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "callsession_workspace_id_room_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{CallSessionsColumns[1], CallSessionsColumns[2], CallSessionsColumns[5]},
+				Columns: []*schema.Column{CallSessionsColumns[8], CallSessionsColumns[6], CallSessionsColumns[3]},
 			},
 		},
 	}
 	// MessagesColumns holds the columns for the "messages" table.
 	MessagesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "workspace_id", Type: field.TypeUUID},
-		{Name: "room_id", Type: field.TypeUUID},
-		{Name: "sender_id", Type: field.TypeUUID},
 		{Name: "body", Type: field.TypeString},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "edited_at", Type: field.TypeTime, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "room_id", Type: field.TypeUUID},
+		{Name: "sender_id", Type: field.TypeUUID},
+		{Name: "workspace_id", Type: field.TypeUUID},
 	}
 	// MessagesTable holds the schema information for the "messages" table.
 	MessagesTable = &schema.Table{
 		Name:       "messages",
 		Columns:    MessagesColumns,
 		PrimaryKey: []*schema.Column{MessagesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "messages_rooms_messages",
+				Columns:    []*schema.Column{MessagesColumns[5]},
+				RefColumns: []*schema.Column{RoomsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "messages_users_sent_messages",
+				Columns:    []*schema.Column{MessagesColumns[6]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "messages_workspaces_messages",
+				Columns:    []*schema.Column{MessagesColumns[7]},
+				RefColumns: []*schema.Column{WorkspacesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "message_workspace_id_room_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{MessagesColumns[1], MessagesColumns[2], MessagesColumns[5]},
+				Columns: []*schema.Column{MessagesColumns[7], MessagesColumns[5], MessagesColumns[2]},
 			},
 		},
 	}
 	// RecordingsColumns holds the columns for the "recordings" table.
 	RecordingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "workspace_id", Type: field.TypeUUID},
-		{Name: "call_session_id", Type: field.TypeUUID},
 		{Name: "egress_id", Type: field.TypeString, Unique: true, Nullable: true},
 		{Name: "status", Type: field.TypeString},
 		{Name: "object_key", Type: field.TypeString, Nullable: true},
-		{Name: "started_by", Type: field.TypeUUID},
 		{Name: "started_at", Type: field.TypeTime},
 		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
 		{Name: "duration_seconds", Type: field.TypeInt, Nullable: true},
+		{Name: "call_session_id", Type: field.TypeUUID},
+		{Name: "started_by", Type: field.TypeUUID},
+		{Name: "workspace_id", Type: field.TypeUUID},
 	}
 	// RecordingsTable holds the schema information for the "recordings" table.
 	RecordingsTable = &schema.Table{
 		Name:       "recordings",
 		Columns:    RecordingsColumns,
 		PrimaryKey: []*schema.Column{RecordingsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "recordings_call_sessions_recordings",
+				Columns:    []*schema.Column{RecordingsColumns[7]},
+				RefColumns: []*schema.Column{CallSessionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "recordings_users_started_recordings",
+				Columns:    []*schema.Column{RecordingsColumns[8]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "recordings_workspaces_recordings",
+				Columns:    []*schema.Column{RecordingsColumns[9]},
+				RefColumns: []*schema.Column{WorkspacesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 	}
 	// RefreshTokensColumns holds the columns for the "refresh_tokens" table.
 	RefreshTokensColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "token_hash", Type: field.TypeString, Unique: true},
 		{Name: "expires_at", Type: field.TypeTime},
 		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
-		{Name: "replaced_by_token_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
+		{Name: "replaced_by_token_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// RefreshTokensTable holds the schema information for the "refresh_tokens" table.
 	RefreshTokensTable = &schema.Table{
 		Name:       "refresh_tokens",
 		Columns:    RefreshTokensColumns,
 		PrimaryKey: []*schema.Column{RefreshTokensColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "refresh_tokens_refresh_tokens_replacement_token",
+				Columns:    []*schema.Column{RefreshTokensColumns[5]},
+				RefColumns: []*schema.Column{RefreshTokensColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "refresh_tokens_users_refresh_tokens",
+				Columns:    []*schema.Column{RefreshTokensColumns[6]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 	}
 	// RoomsColumns holds the columns for the "rooms" table.
 	RoomsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "workspace_id", Type: field.TypeUUID},
 		{Name: "name", Type: field.TypeString},
 		{Name: "type", Type: field.TypeString},
-		{Name: "created_by", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID},
+		{Name: "workspace_id", Type: field.TypeUUID},
 	}
 	// RoomsTable holds the schema information for the "rooms" table.
 	RoomsTable = &schema.Table{
 		Name:       "rooms",
 		Columns:    RoomsColumns,
 		PrimaryKey: []*schema.Column{RoomsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "rooms_users_created_rooms",
+				Columns:    []*schema.Column{RoomsColumns[4]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "rooms_workspaces_rooms",
+				Columns:    []*schema.Column{RoomsColumns[5]},
+				RefColumns: []*schema.Column{WorkspacesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 	}
 	// RoomMembersColumns holds the columns for the "room_members" table.
 	RoomMembersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "room_id", Type: field.TypeUUID},
-		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "role", Type: field.TypeString, Default: "member"},
 		{Name: "joined_at", Type: field.TypeTime},
+		{Name: "room_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// RoomMembersTable holds the schema information for the "room_members" table.
 	RoomMembersTable = &schema.Table{
 		Name:       "room_members",
 		Columns:    RoomMembersColumns,
 		PrimaryKey: []*schema.Column{RoomMembersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "room_members_rooms_room_members",
+				Columns:    []*schema.Column{RoomMembersColumns[3]},
+				RefColumns: []*schema.Column{RoomsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "room_members_users_room_members",
+				Columns:    []*schema.Column{RoomMembersColumns[4]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "roommember_room_id_user_id",
 				Unique:  true,
-				Columns: []*schema.Column{RoomMembersColumns[1], RoomMembersColumns[2]},
+				Columns: []*schema.Column{RoomMembersColumns[3], RoomMembersColumns[4]},
 			},
 		},
 	}
 	// UsersColumns holds the columns for the "users" table.
 	UsersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "workspace_id", Type: field.TypeUUID},
 		{Name: "email", Type: field.TypeString},
 		{Name: "password_hash", Type: field.TypeString},
 		{Name: "display_name", Type: field.TypeString},
 		{Name: "avatar_url", Type: field.TypeString, Nullable: true},
 		{Name: "role", Type: field.TypeString, Default: "member"},
 		{Name: "created_at", Type: field.TypeTime},
+		{Name: "workspace_id", Type: field.TypeUUID},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{
 		Name:       "users",
 		Columns:    UsersColumns,
 		PrimaryKey: []*schema.Column{UsersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "users_workspaces_users",
+				Columns:    []*schema.Column{UsersColumns[7]},
+				RefColumns: []*schema.Column{WorkspacesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "user_workspace_id_email",
 				Unique:  true,
-				Columns: []*schema.Column{UsersColumns[1], UsersColumns[2]},
+				Columns: []*schema.Column{UsersColumns[7], UsersColumns[1]},
 			},
 		},
 	}
@@ -203,4 +327,22 @@ var (
 )
 
 func init() {
+	CallParticipantsTable.ForeignKeys[0].RefTable = CallSessionsTable
+	CallParticipantsTable.ForeignKeys[1].RefTable = UsersTable
+	CallSessionsTable.ForeignKeys[0].RefTable = RoomsTable
+	CallSessionsTable.ForeignKeys[1].RefTable = UsersTable
+	CallSessionsTable.ForeignKeys[2].RefTable = WorkspacesTable
+	MessagesTable.ForeignKeys[0].RefTable = RoomsTable
+	MessagesTable.ForeignKeys[1].RefTable = UsersTable
+	MessagesTable.ForeignKeys[2].RefTable = WorkspacesTable
+	RecordingsTable.ForeignKeys[0].RefTable = CallSessionsTable
+	RecordingsTable.ForeignKeys[1].RefTable = UsersTable
+	RecordingsTable.ForeignKeys[2].RefTable = WorkspacesTable
+	RefreshTokensTable.ForeignKeys[0].RefTable = RefreshTokensTable
+	RefreshTokensTable.ForeignKeys[1].RefTable = UsersTable
+	RoomsTable.ForeignKeys[0].RefTable = UsersTable
+	RoomsTable.ForeignKeys[1].RefTable = WorkspacesTable
+	RoomMembersTable.ForeignKeys[0].RefTable = RoomsTable
+	RoomMembersTable.ForeignKeys[1].RefTable = UsersTable
+	UsersTable.ForeignKeys[0].RefTable = WorkspacesTable
 }

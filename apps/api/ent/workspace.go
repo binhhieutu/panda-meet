@@ -23,8 +23,73 @@ type Workspace struct {
 	// Slug holds the value of the "slug" field.
 	Slug string `json:"slug,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
-	CreatedAt    time.Time `json:"created_at,omitempty"`
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the WorkspaceQuery when eager-loading is set.
+	Edges        WorkspaceEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// WorkspaceEdges holds the relations/edges for other nodes in the graph.
+type WorkspaceEdges struct {
+	// Users holds the value of the users edge.
+	Users []*User `json:"users,omitempty"`
+	// Rooms holds the value of the rooms edge.
+	Rooms []*Room `json:"rooms,omitempty"`
+	// Messages holds the value of the messages edge.
+	Messages []*Message `json:"messages,omitempty"`
+	// CallSessions holds the value of the call_sessions edge.
+	CallSessions []*CallSession `json:"call_sessions,omitempty"`
+	// Recordings holds the value of the recordings edge.
+	Recordings []*Recording `json:"recordings,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [5]bool
+}
+
+// UsersOrErr returns the Users value or an error if the edge
+// was not loaded in eager-loading.
+func (e WorkspaceEdges) UsersOrErr() ([]*User, error) {
+	if e.loadedTypes[0] {
+		return e.Users, nil
+	}
+	return nil, &NotLoadedError{edge: "users"}
+}
+
+// RoomsOrErr returns the Rooms value or an error if the edge
+// was not loaded in eager-loading.
+func (e WorkspaceEdges) RoomsOrErr() ([]*Room, error) {
+	if e.loadedTypes[1] {
+		return e.Rooms, nil
+	}
+	return nil, &NotLoadedError{edge: "rooms"}
+}
+
+// MessagesOrErr returns the Messages value or an error if the edge
+// was not loaded in eager-loading.
+func (e WorkspaceEdges) MessagesOrErr() ([]*Message, error) {
+	if e.loadedTypes[2] {
+		return e.Messages, nil
+	}
+	return nil, &NotLoadedError{edge: "messages"}
+}
+
+// CallSessionsOrErr returns the CallSessions value or an error if the edge
+// was not loaded in eager-loading.
+func (e WorkspaceEdges) CallSessionsOrErr() ([]*CallSession, error) {
+	if e.loadedTypes[3] {
+		return e.CallSessions, nil
+	}
+	return nil, &NotLoadedError{edge: "call_sessions"}
+}
+
+// RecordingsOrErr returns the Recordings value or an error if the edge
+// was not loaded in eager-loading.
+func (e WorkspaceEdges) RecordingsOrErr() ([]*Recording, error) {
+	if e.loadedTypes[4] {
+		return e.Recordings, nil
+	}
+	return nil, &NotLoadedError{edge: "recordings"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -88,6 +153,31 @@ func (_m *Workspace) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Workspace) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryUsers queries the "users" edge of the Workspace entity.
+func (_m *Workspace) QueryUsers() *UserQuery {
+	return NewWorkspaceClient(_m.config).QueryUsers(_m)
+}
+
+// QueryRooms queries the "rooms" edge of the Workspace entity.
+func (_m *Workspace) QueryRooms() *RoomQuery {
+	return NewWorkspaceClient(_m.config).QueryRooms(_m)
+}
+
+// QueryMessages queries the "messages" edge of the Workspace entity.
+func (_m *Workspace) QueryMessages() *MessageQuery {
+	return NewWorkspaceClient(_m.config).QueryMessages(_m)
+}
+
+// QueryCallSessions queries the "call_sessions" edge of the Workspace entity.
+func (_m *Workspace) QueryCallSessions() *CallSessionQuery {
+	return NewWorkspaceClient(_m.config).QueryCallSessions(_m)
+}
+
+// QueryRecordings queries the "recordings" edge of the Workspace entity.
+func (_m *Workspace) QueryRecordings() *RecordingQuery {
+	return NewWorkspaceClient(_m.config).QueryRecordings(_m)
 }
 
 // Update returns a builder for updating this Workspace.

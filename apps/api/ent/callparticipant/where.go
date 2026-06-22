@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
 	"github.com/google/uuid"
 )
@@ -105,26 +106,6 @@ func CallSessionIDNotIn(vs ...uuid.UUID) predicate.CallParticipant {
 	return predicate.CallParticipant(sql.FieldNotIn(FieldCallSessionID, vs...))
 }
 
-// CallSessionIDGT applies the GT predicate on the "call_session_id" field.
-func CallSessionIDGT(v uuid.UUID) predicate.CallParticipant {
-	return predicate.CallParticipant(sql.FieldGT(FieldCallSessionID, v))
-}
-
-// CallSessionIDGTE applies the GTE predicate on the "call_session_id" field.
-func CallSessionIDGTE(v uuid.UUID) predicate.CallParticipant {
-	return predicate.CallParticipant(sql.FieldGTE(FieldCallSessionID, v))
-}
-
-// CallSessionIDLT applies the LT predicate on the "call_session_id" field.
-func CallSessionIDLT(v uuid.UUID) predicate.CallParticipant {
-	return predicate.CallParticipant(sql.FieldLT(FieldCallSessionID, v))
-}
-
-// CallSessionIDLTE applies the LTE predicate on the "call_session_id" field.
-func CallSessionIDLTE(v uuid.UUID) predicate.CallParticipant {
-	return predicate.CallParticipant(sql.FieldLTE(FieldCallSessionID, v))
-}
-
 // UserIDEQ applies the EQ predicate on the "user_id" field.
 func UserIDEQ(v uuid.UUID) predicate.CallParticipant {
 	return predicate.CallParticipant(sql.FieldEQ(FieldUserID, v))
@@ -143,26 +124,6 @@ func UserIDIn(vs ...uuid.UUID) predicate.CallParticipant {
 // UserIDNotIn applies the NotIn predicate on the "user_id" field.
 func UserIDNotIn(vs ...uuid.UUID) predicate.CallParticipant {
 	return predicate.CallParticipant(sql.FieldNotIn(FieldUserID, vs...))
-}
-
-// UserIDGT applies the GT predicate on the "user_id" field.
-func UserIDGT(v uuid.UUID) predicate.CallParticipant {
-	return predicate.CallParticipant(sql.FieldGT(FieldUserID, v))
-}
-
-// UserIDGTE applies the GTE predicate on the "user_id" field.
-func UserIDGTE(v uuid.UUID) predicate.CallParticipant {
-	return predicate.CallParticipant(sql.FieldGTE(FieldUserID, v))
-}
-
-// UserIDLT applies the LT predicate on the "user_id" field.
-func UserIDLT(v uuid.UUID) predicate.CallParticipant {
-	return predicate.CallParticipant(sql.FieldLT(FieldUserID, v))
-}
-
-// UserIDLTE applies the LTE predicate on the "user_id" field.
-func UserIDLTE(v uuid.UUID) predicate.CallParticipant {
-	return predicate.CallParticipant(sql.FieldLTE(FieldUserID, v))
 }
 
 // LivekitIdentityEQ applies the EQ predicate on the "livekit_identity" field.
@@ -383,6 +344,52 @@ func LeftAtIsNil() predicate.CallParticipant {
 // LeftAtNotNil applies the NotNil predicate on the "left_at" field.
 func LeftAtNotNil() predicate.CallParticipant {
 	return predicate.CallParticipant(sql.FieldNotNull(FieldLeftAt))
+}
+
+// HasCallSession applies the HasEdge predicate on the "call_session" edge.
+func HasCallSession() predicate.CallParticipant {
+	return predicate.CallParticipant(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, CallSessionTable, CallSessionColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCallSessionWith applies the HasEdge predicate on the "call_session" edge with a given conditions (other predicates).
+func HasCallSessionWith(preds ...predicate.CallSession) predicate.CallParticipant {
+	return predicate.CallParticipant(func(s *sql.Selector) {
+		step := newCallSessionStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasUser applies the HasEdge predicate on the "user" edge.
+func HasUser() predicate.CallParticipant {
+	return predicate.CallParticipant(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasUserWith applies the HasEdge predicate on the "user" edge with a given conditions (other predicates).
+func HasUserWith(preds ...predicate.User) predicate.CallParticipant {
+	return predicate.CallParticipant(func(s *sql.Selector) {
+		step := newUserStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
 	"github.com/google/uuid"
 )
@@ -110,26 +111,6 @@ func WorkspaceIDNotIn(vs ...uuid.UUID) predicate.Message {
 	return predicate.Message(sql.FieldNotIn(FieldWorkspaceID, vs...))
 }
 
-// WorkspaceIDGT applies the GT predicate on the "workspace_id" field.
-func WorkspaceIDGT(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldGT(FieldWorkspaceID, v))
-}
-
-// WorkspaceIDGTE applies the GTE predicate on the "workspace_id" field.
-func WorkspaceIDGTE(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldGTE(FieldWorkspaceID, v))
-}
-
-// WorkspaceIDLT applies the LT predicate on the "workspace_id" field.
-func WorkspaceIDLT(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldLT(FieldWorkspaceID, v))
-}
-
-// WorkspaceIDLTE applies the LTE predicate on the "workspace_id" field.
-func WorkspaceIDLTE(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldLTE(FieldWorkspaceID, v))
-}
-
 // RoomIDEQ applies the EQ predicate on the "room_id" field.
 func RoomIDEQ(v uuid.UUID) predicate.Message {
 	return predicate.Message(sql.FieldEQ(FieldRoomID, v))
@@ -150,26 +131,6 @@ func RoomIDNotIn(vs ...uuid.UUID) predicate.Message {
 	return predicate.Message(sql.FieldNotIn(FieldRoomID, vs...))
 }
 
-// RoomIDGT applies the GT predicate on the "room_id" field.
-func RoomIDGT(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldGT(FieldRoomID, v))
-}
-
-// RoomIDGTE applies the GTE predicate on the "room_id" field.
-func RoomIDGTE(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldGTE(FieldRoomID, v))
-}
-
-// RoomIDLT applies the LT predicate on the "room_id" field.
-func RoomIDLT(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldLT(FieldRoomID, v))
-}
-
-// RoomIDLTE applies the LTE predicate on the "room_id" field.
-func RoomIDLTE(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldLTE(FieldRoomID, v))
-}
-
 // SenderIDEQ applies the EQ predicate on the "sender_id" field.
 func SenderIDEQ(v uuid.UUID) predicate.Message {
 	return predicate.Message(sql.FieldEQ(FieldSenderID, v))
@@ -188,26 +149,6 @@ func SenderIDIn(vs ...uuid.UUID) predicate.Message {
 // SenderIDNotIn applies the NotIn predicate on the "sender_id" field.
 func SenderIDNotIn(vs ...uuid.UUID) predicate.Message {
 	return predicate.Message(sql.FieldNotIn(FieldSenderID, vs...))
-}
-
-// SenderIDGT applies the GT predicate on the "sender_id" field.
-func SenderIDGT(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldGT(FieldSenderID, v))
-}
-
-// SenderIDGTE applies the GTE predicate on the "sender_id" field.
-func SenderIDGTE(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldGTE(FieldSenderID, v))
-}
-
-// SenderIDLT applies the LT predicate on the "sender_id" field.
-func SenderIDLT(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldLT(FieldSenderID, v))
-}
-
-// SenderIDLTE applies the LTE predicate on the "sender_id" field.
-func SenderIDLTE(v uuid.UUID) predicate.Message {
-	return predicate.Message(sql.FieldLTE(FieldSenderID, v))
 }
 
 // BodyEQ applies the EQ predicate on the "body" field.
@@ -413,6 +354,75 @@ func DeletedAtIsNil() predicate.Message {
 // DeletedAtNotNil applies the NotNil predicate on the "deleted_at" field.
 func DeletedAtNotNil() predicate.Message {
 	return predicate.Message(sql.FieldNotNull(FieldDeletedAt))
+}
+
+// HasWorkspace applies the HasEdge predicate on the "workspace" edge.
+func HasWorkspace() predicate.Message {
+	return predicate.Message(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, WorkspaceTable, WorkspaceColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasWorkspaceWith applies the HasEdge predicate on the "workspace" edge with a given conditions (other predicates).
+func HasWorkspaceWith(preds ...predicate.Workspace) predicate.Message {
+	return predicate.Message(func(s *sql.Selector) {
+		step := newWorkspaceStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasRoom applies the HasEdge predicate on the "room" edge.
+func HasRoom() predicate.Message {
+	return predicate.Message(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, RoomTable, RoomColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasRoomWith applies the HasEdge predicate on the "room" edge with a given conditions (other predicates).
+func HasRoomWith(preds ...predicate.Room) predicate.Message {
+	return predicate.Message(func(s *sql.Selector) {
+		step := newRoomStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasSender applies the HasEdge predicate on the "sender" edge.
+func HasSender() predicate.Message {
+	return predicate.Message(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, SenderTable, SenderColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSenderWith applies the HasEdge predicate on the "sender" edge with a given conditions (other predicates).
+func HasSenderWith(preds ...predicate.User) predicate.Message {
+	return predicate.Message(func(s *sql.Selector) {
+		step := newSenderStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

@@ -11,7 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/room"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/roommember"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
 	"github.com/google/uuid"
 )
 
@@ -70,9 +72,31 @@ func (_u *RoomMemberUpdate) SetNillableRole(v *string) *RoomMemberUpdate {
 	return _u
 }
 
+// SetRoom sets the "room" edge to the Room entity.
+func (_u *RoomMemberUpdate) SetRoom(v *Room) *RoomMemberUpdate {
+	return _u.SetRoomID(v.ID)
+}
+
+// SetUser sets the "user" edge to the User entity.
+func (_u *RoomMemberUpdate) SetUser(v *User) *RoomMemberUpdate {
+	return _u.SetUserID(v.ID)
+}
+
 // Mutation returns the RoomMemberMutation object of the builder.
 func (_u *RoomMemberUpdate) Mutation() *RoomMemberMutation {
 	return _u.mutation
+}
+
+// ClearRoom clears the "room" edge to the Room entity.
+func (_u *RoomMemberUpdate) ClearRoom() *RoomMemberUpdate {
+	_u.mutation.ClearRoom()
+	return _u
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (_u *RoomMemberUpdate) ClearUser() *RoomMemberUpdate {
+	_u.mutation.ClearUser()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -109,6 +133,12 @@ func (_u *RoomMemberUpdate) check() error {
 			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "RoomMember.role": %w`, err)}
 		}
 	}
+	if _u.mutation.RoomCleared() && len(_u.mutation.RoomIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "RoomMember.room"`)
+	}
+	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "RoomMember.user"`)
+	}
 	return nil
 }
 
@@ -124,14 +154,66 @@ func (_u *RoomMemberUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 			}
 		}
 	}
-	if value, ok := _u.mutation.RoomID(); ok {
-		_spec.SetField(roommember.FieldRoomID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.UserID(); ok {
-		_spec.SetField(roommember.FieldUserID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.Role(); ok {
 		_spec.SetField(roommember.FieldRole, field.TypeString, value)
+	}
+	if _u.mutation.RoomCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   roommember.RoomTable,
+			Columns: []string{roommember.RoomColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(room.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RoomIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   roommember.RoomTable,
+			Columns: []string{roommember.RoomColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(room.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.UserCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   roommember.UserTable,
+			Columns: []string{roommember.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   roommember.UserTable,
+			Columns: []string{roommember.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -195,9 +277,31 @@ func (_u *RoomMemberUpdateOne) SetNillableRole(v *string) *RoomMemberUpdateOne {
 	return _u
 }
 
+// SetRoom sets the "room" edge to the Room entity.
+func (_u *RoomMemberUpdateOne) SetRoom(v *Room) *RoomMemberUpdateOne {
+	return _u.SetRoomID(v.ID)
+}
+
+// SetUser sets the "user" edge to the User entity.
+func (_u *RoomMemberUpdateOne) SetUser(v *User) *RoomMemberUpdateOne {
+	return _u.SetUserID(v.ID)
+}
+
 // Mutation returns the RoomMemberMutation object of the builder.
 func (_u *RoomMemberUpdateOne) Mutation() *RoomMemberMutation {
 	return _u.mutation
+}
+
+// ClearRoom clears the "room" edge to the Room entity.
+func (_u *RoomMemberUpdateOne) ClearRoom() *RoomMemberUpdateOne {
+	_u.mutation.ClearRoom()
+	return _u
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (_u *RoomMemberUpdateOne) ClearUser() *RoomMemberUpdateOne {
+	_u.mutation.ClearUser()
+	return _u
 }
 
 // Where appends a list predicates to the RoomMemberUpdate builder.
@@ -247,6 +351,12 @@ func (_u *RoomMemberUpdateOne) check() error {
 			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "RoomMember.role": %w`, err)}
 		}
 	}
+	if _u.mutation.RoomCleared() && len(_u.mutation.RoomIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "RoomMember.room"`)
+	}
+	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "RoomMember.user"`)
+	}
 	return nil
 }
 
@@ -279,14 +389,66 @@ func (_u *RoomMemberUpdateOne) sqlSave(ctx context.Context) (_node *RoomMember, 
 			}
 		}
 	}
-	if value, ok := _u.mutation.RoomID(); ok {
-		_spec.SetField(roommember.FieldRoomID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.UserID(); ok {
-		_spec.SetField(roommember.FieldUserID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.Role(); ok {
 		_spec.SetField(roommember.FieldRole, field.TypeString, value)
+	}
+	if _u.mutation.RoomCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   roommember.RoomTable,
+			Columns: []string{roommember.RoomColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(room.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RoomIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   roommember.RoomTable,
+			Columns: []string{roommember.RoomColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(room.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.UserCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   roommember.UserTable,
+			Columns: []string{roommember.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   roommember.UserTable,
+			Columns: []string{roommember.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &RoomMember{config: _u.config}
 	_spec.Assign = _node.assignValues

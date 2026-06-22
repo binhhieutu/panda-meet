@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"entgo.io/ent"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 )
@@ -20,5 +21,23 @@ func (Room) Fields() []ent.Field {
 		field.String("type").NotEmpty(),
 		field.UUID("created_by", uuid.UUID{}),
 		field.Time("created_at").Default(time.Now).Immutable(),
+	}
+}
+
+func (Room) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.From("workspace", Workspace.Type).
+			Ref("rooms").
+			Field("workspace_id").
+			Unique().
+			Required(),
+		edge.From("creator", User.Type).
+			Ref("created_rooms").
+			Field("created_by").
+			Unique().
+			Required(),
+		edge.To("room_members", RoomMember.Type),
+		edge.To("messages", Message.Type),
+		edge.To("call_sessions", CallSession.Type),
 	}
 }

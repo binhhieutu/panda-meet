@@ -9,7 +9,10 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/callsession"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/recording"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/workspace"
 	"github.com/google/uuid"
 )
 
@@ -36,7 +39,56 @@ type Recording struct {
 	EndedAt *time.Time `json:"ended_at,omitempty"`
 	// DurationSeconds holds the value of the "duration_seconds" field.
 	DurationSeconds *int `json:"duration_seconds,omitempty"`
-	selectValues    sql.SelectValues
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the RecordingQuery when eager-loading is set.
+	Edges        RecordingEdges `json:"edges"`
+	selectValues sql.SelectValues
+}
+
+// RecordingEdges holds the relations/edges for other nodes in the graph.
+type RecordingEdges struct {
+	// Workspace holds the value of the workspace edge.
+	Workspace *Workspace `json:"workspace,omitempty"`
+	// CallSession holds the value of the call_session edge.
+	CallSession *CallSession `json:"call_session,omitempty"`
+	// Starter holds the value of the starter edge.
+	Starter *User `json:"starter,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [3]bool
+}
+
+// WorkspaceOrErr returns the Workspace value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RecordingEdges) WorkspaceOrErr() (*Workspace, error) {
+	if e.Workspace != nil {
+		return e.Workspace, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: workspace.Label}
+	}
+	return nil, &NotLoadedError{edge: "workspace"}
+}
+
+// CallSessionOrErr returns the CallSession value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RecordingEdges) CallSessionOrErr() (*CallSession, error) {
+	if e.CallSession != nil {
+		return e.CallSession, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: callsession.Label}
+	}
+	return nil, &NotLoadedError{edge: "call_session"}
+}
+
+// StarterOrErr returns the Starter value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RecordingEdges) StarterOrErr() (*User, error) {
+	if e.Starter != nil {
+		return e.Starter, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: user.Label}
+	}
+	return nil, &NotLoadedError{edge: "starter"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -142,6 +194,21 @@ func (_m *Recording) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Recording) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryWorkspace queries the "workspace" edge of the Recording entity.
+func (_m *Recording) QueryWorkspace() *WorkspaceQuery {
+	return NewRecordingClient(_m.config).QueryWorkspace(_m)
+}
+
+// QueryCallSession queries the "call_session" edge of the Recording entity.
+func (_m *Recording) QueryCallSession() *CallSessionQuery {
+	return NewRecordingClient(_m.config).QueryCallSession(_m)
+}
+
+// QueryStarter queries the "starter" edge of the Recording entity.
+func (_m *Recording) QueryStarter() *UserQuery {
+	return NewRecordingClient(_m.config).QueryStarter(_m)
 }
 
 // Update returns a builder for updating this Recording.

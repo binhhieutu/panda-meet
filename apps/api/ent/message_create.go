@@ -11,6 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/message"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/room"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/workspace"
 	"github.com/google/uuid"
 )
 
@@ -101,6 +104,21 @@ func (_c *MessageCreate) SetNillableID(v *uuid.UUID) *MessageCreate {
 	return _c
 }
 
+// SetWorkspace sets the "workspace" edge to the Workspace entity.
+func (_c *MessageCreate) SetWorkspace(v *Workspace) *MessageCreate {
+	return _c.SetWorkspaceID(v.ID)
+}
+
+// SetRoom sets the "room" edge to the Room entity.
+func (_c *MessageCreate) SetRoom(v *Room) *MessageCreate {
+	return _c.SetRoomID(v.ID)
+}
+
+// SetSender sets the "sender" edge to the User entity.
+func (_c *MessageCreate) SetSender(v *User) *MessageCreate {
+	return _c.SetSenderID(v.ID)
+}
+
 // Mutation returns the MessageMutation object of the builder.
 func (_c *MessageCreate) Mutation() *MessageMutation {
 	return _c.mutation
@@ -168,6 +186,15 @@ func (_c *MessageCreate) check() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Message.created_at"`)}
 	}
+	if len(_c.mutation.WorkspaceIDs()) == 0 {
+		return &ValidationError{Name: "workspace", err: errors.New(`ent: missing required edge "Message.workspace"`)}
+	}
+	if len(_c.mutation.RoomIDs()) == 0 {
+		return &ValidationError{Name: "room", err: errors.New(`ent: missing required edge "Message.room"`)}
+	}
+	if len(_c.mutation.SenderIDs()) == 0 {
+		return &ValidationError{Name: "sender", err: errors.New(`ent: missing required edge "Message.sender"`)}
+	}
 	return nil
 }
 
@@ -203,18 +230,6 @@ func (_c *MessageCreate) createSpec() (*Message, *sqlgraph.CreateSpec) {
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.WorkspaceID(); ok {
-		_spec.SetField(message.FieldWorkspaceID, field.TypeUUID, value)
-		_node.WorkspaceID = value
-	}
-	if value, ok := _c.mutation.RoomID(); ok {
-		_spec.SetField(message.FieldRoomID, field.TypeUUID, value)
-		_node.RoomID = value
-	}
-	if value, ok := _c.mutation.SenderID(); ok {
-		_spec.SetField(message.FieldSenderID, field.TypeUUID, value)
-		_node.SenderID = value
-	}
 	if value, ok := _c.mutation.Body(); ok {
 		_spec.SetField(message.FieldBody, field.TypeString, value)
 		_node.Body = value
@@ -230,6 +245,57 @@ func (_c *MessageCreate) createSpec() (*Message, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(message.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
+	}
+	if nodes := _c.mutation.WorkspaceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   message.WorkspaceTable,
+			Columns: []string{message.WorkspaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspace.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.WorkspaceID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.RoomIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   message.RoomTable,
+			Columns: []string{message.RoomColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(room.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.RoomID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.SenderIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   message.SenderTable,
+			Columns: []string{message.SenderColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.SenderID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

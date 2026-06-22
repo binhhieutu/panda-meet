@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"entgo.io/ent"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 	"github.com/google/uuid"
@@ -26,5 +27,20 @@ func (RoomMember) Fields() []ent.Field {
 func (RoomMember) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("room_id", "user_id").Unique(),
+	}
+}
+
+func (RoomMember) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.From("room", Room.Type).
+			Ref("room_members").
+			Field("room_id").
+			Unique().
+			Required(),
+		edge.From("user", User.Type).
+			Ref("room_members").
+			Field("user_id").
+			Unique().
+			Required(),
 	}
 }

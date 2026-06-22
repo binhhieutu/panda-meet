@@ -9,7 +9,9 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/room"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/roommember"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
 	"github.com/google/uuid"
 )
 
@@ -25,8 +27,44 @@ type RoomMember struct {
 	// Role holds the value of the "role" field.
 	Role string `json:"role,omitempty"`
 	// JoinedAt holds the value of the "joined_at" field.
-	JoinedAt     time.Time `json:"joined_at,omitempty"`
+	JoinedAt time.Time `json:"joined_at,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the RoomMemberQuery when eager-loading is set.
+	Edges        RoomMemberEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// RoomMemberEdges holds the relations/edges for other nodes in the graph.
+type RoomMemberEdges struct {
+	// Room holds the value of the room edge.
+	Room *Room `json:"room,omitempty"`
+	// User holds the value of the user edge.
+	User *User `json:"user,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [2]bool
+}
+
+// RoomOrErr returns the Room value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RoomMemberEdges) RoomOrErr() (*Room, error) {
+	if e.Room != nil {
+		return e.Room, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: room.Label}
+	}
+	return nil, &NotLoadedError{edge: "room"}
+}
+
+// UserOrErr returns the User value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RoomMemberEdges) UserOrErr() (*User, error) {
+	if e.User != nil {
+		return e.User, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: user.Label}
+	}
+	return nil, &NotLoadedError{edge: "user"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -96,6 +134,16 @@ func (_m *RoomMember) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *RoomMember) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryRoom queries the "room" edge of the RoomMember entity.
+func (_m *RoomMember) QueryRoom() *RoomQuery {
+	return NewRoomMemberClient(_m.config).QueryRoom(_m)
+}
+
+// QueryUser queries the "user" edge of the RoomMember entity.
+func (_m *RoomMember) QueryUser() *UserQuery {
+	return NewRoomMemberClient(_m.config).QueryUser(_m)
 }
 
 // Update returns a builder for updating this RoomMember.

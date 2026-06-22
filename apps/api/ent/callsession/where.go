@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
 	"github.com/google/uuid"
 )
@@ -115,26 +116,6 @@ func WorkspaceIDNotIn(vs ...uuid.UUID) predicate.CallSession {
 	return predicate.CallSession(sql.FieldNotIn(FieldWorkspaceID, vs...))
 }
 
-// WorkspaceIDGT applies the GT predicate on the "workspace_id" field.
-func WorkspaceIDGT(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldGT(FieldWorkspaceID, v))
-}
-
-// WorkspaceIDGTE applies the GTE predicate on the "workspace_id" field.
-func WorkspaceIDGTE(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldGTE(FieldWorkspaceID, v))
-}
-
-// WorkspaceIDLT applies the LT predicate on the "workspace_id" field.
-func WorkspaceIDLT(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldLT(FieldWorkspaceID, v))
-}
-
-// WorkspaceIDLTE applies the LTE predicate on the "workspace_id" field.
-func WorkspaceIDLTE(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldLTE(FieldWorkspaceID, v))
-}
-
 // RoomIDEQ applies the EQ predicate on the "room_id" field.
 func RoomIDEQ(v uuid.UUID) predicate.CallSession {
 	return predicate.CallSession(sql.FieldEQ(FieldRoomID, v))
@@ -153,26 +134,6 @@ func RoomIDIn(vs ...uuid.UUID) predicate.CallSession {
 // RoomIDNotIn applies the NotIn predicate on the "room_id" field.
 func RoomIDNotIn(vs ...uuid.UUID) predicate.CallSession {
 	return predicate.CallSession(sql.FieldNotIn(FieldRoomID, vs...))
-}
-
-// RoomIDGT applies the GT predicate on the "room_id" field.
-func RoomIDGT(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldGT(FieldRoomID, v))
-}
-
-// RoomIDGTE applies the GTE predicate on the "room_id" field.
-func RoomIDGTE(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldGTE(FieldRoomID, v))
-}
-
-// RoomIDLT applies the LT predicate on the "room_id" field.
-func RoomIDLT(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldLT(FieldRoomID, v))
-}
-
-// RoomIDLTE applies the LTE predicate on the "room_id" field.
-func RoomIDLTE(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldLTE(FieldRoomID, v))
 }
 
 // LivekitRoomNameEQ applies the EQ predicate on the "livekit_room_name" field.
@@ -390,26 +351,6 @@ func StartedByNotIn(vs ...uuid.UUID) predicate.CallSession {
 	return predicate.CallSession(sql.FieldNotIn(FieldStartedBy, vs...))
 }
 
-// StartedByGT applies the GT predicate on the "started_by" field.
-func StartedByGT(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldGT(FieldStartedBy, v))
-}
-
-// StartedByGTE applies the GTE predicate on the "started_by" field.
-func StartedByGTE(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldGTE(FieldStartedBy, v))
-}
-
-// StartedByLT applies the LT predicate on the "started_by" field.
-func StartedByLT(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldLT(FieldStartedBy, v))
-}
-
-// StartedByLTE applies the LTE predicate on the "started_by" field.
-func StartedByLTE(v uuid.UUID) predicate.CallSession {
-	return predicate.CallSession(sql.FieldLTE(FieldStartedBy, v))
-}
-
 // StartedAtEQ applies the EQ predicate on the "started_at" field.
 func StartedAtEQ(v time.Time) predicate.CallSession {
 	return predicate.CallSession(sql.FieldEQ(FieldStartedAt, v))
@@ -498,6 +439,121 @@ func EndedAtIsNil() predicate.CallSession {
 // EndedAtNotNil applies the NotNil predicate on the "ended_at" field.
 func EndedAtNotNil() predicate.CallSession {
 	return predicate.CallSession(sql.FieldNotNull(FieldEndedAt))
+}
+
+// HasWorkspace applies the HasEdge predicate on the "workspace" edge.
+func HasWorkspace() predicate.CallSession {
+	return predicate.CallSession(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, WorkspaceTable, WorkspaceColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasWorkspaceWith applies the HasEdge predicate on the "workspace" edge with a given conditions (other predicates).
+func HasWorkspaceWith(preds ...predicate.Workspace) predicate.CallSession {
+	return predicate.CallSession(func(s *sql.Selector) {
+		step := newWorkspaceStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasRoom applies the HasEdge predicate on the "room" edge.
+func HasRoom() predicate.CallSession {
+	return predicate.CallSession(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, RoomTable, RoomColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasRoomWith applies the HasEdge predicate on the "room" edge with a given conditions (other predicates).
+func HasRoomWith(preds ...predicate.Room) predicate.CallSession {
+	return predicate.CallSession(func(s *sql.Selector) {
+		step := newRoomStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasStarter applies the HasEdge predicate on the "starter" edge.
+func HasStarter() predicate.CallSession {
+	return predicate.CallSession(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, StarterTable, StarterColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasStarterWith applies the HasEdge predicate on the "starter" edge with a given conditions (other predicates).
+func HasStarterWith(preds ...predicate.User) predicate.CallSession {
+	return predicate.CallSession(func(s *sql.Selector) {
+		step := newStarterStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasParticipants applies the HasEdge predicate on the "participants" edge.
+func HasParticipants() predicate.CallSession {
+	return predicate.CallSession(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ParticipantsTable, ParticipantsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasParticipantsWith applies the HasEdge predicate on the "participants" edge with a given conditions (other predicates).
+func HasParticipantsWith(preds ...predicate.CallParticipant) predicate.CallSession {
+	return predicate.CallSession(func(s *sql.Selector) {
+		step := newParticipantsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasRecordings applies the HasEdge predicate on the "recordings" edge.
+func HasRecordings() predicate.CallSession {
+	return predicate.CallSession(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, RecordingsTable, RecordingsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasRecordingsWith applies the HasEdge predicate on the "recordings" edge with a given conditions (other predicates).
+func HasRecordingsWith(preds ...predicate.Recording) predicate.CallSession {
+	return predicate.CallSession(func(s *sql.Selector) {
+		step := newRecordingsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

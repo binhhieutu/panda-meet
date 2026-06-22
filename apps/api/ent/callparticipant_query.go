@@ -12,17 +12,21 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/callparticipant"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/callsession"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
 	"github.com/google/uuid"
 )
 
 // CallParticipantQuery is the builder for querying CallParticipant entities.
 type CallParticipantQuery struct {
 	config
-	ctx        *QueryContext
-	order      []callparticipant.OrderOption
-	inters     []Interceptor
-	predicates []predicate.CallParticipant
+	ctx             *QueryContext
+	order           []callparticipant.OrderOption
+	inters          []Interceptor
+	predicates      []predicate.CallParticipant
+	withCallSession *CallSessionQuery
+	withUser        *UserQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -57,6 +61,50 @@ func (_q *CallParticipantQuery) Unique(unique bool) *CallParticipantQuery {
 func (_q *CallParticipantQuery) Order(o ...callparticipant.OrderOption) *CallParticipantQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryCallSession chains the current query on the "call_session" edge.
+func (_q *CallParticipantQuery) QueryCallSession() *CallSessionQuery {
+	query := (&CallSessionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(callparticipant.Table, callparticipant.FieldID, selector),
+			sqlgraph.To(callsession.Table, callsession.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, callparticipant.CallSessionTable, callparticipant.CallSessionColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryUser chains the current query on the "user" edge.
+func (_q *CallParticipantQuery) QueryUser() *UserQuery {
+	query := (&UserClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(callparticipant.Table, callparticipant.FieldID, selector),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, callparticipant.UserTable, callparticipant.UserColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first CallParticipant entity from the query.
@@ -246,15 +294,39 @@ func (_q *CallParticipantQuery) Clone() *CallParticipantQuery {
 		return nil
 	}
 	return &CallParticipantQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]callparticipant.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.CallParticipant{}, _q.predicates...),
+		config:          _q.config,
+		ctx:             _q.ctx.Clone(),
+		order:           append([]callparticipant.OrderOption{}, _q.order...),
+		inters:          append([]Interceptor{}, _q.inters...),
+		predicates:      append([]predicate.CallParticipant{}, _q.predicates...),
+		withCallSession: _q.withCallSession.Clone(),
+		withUser:        _q.withUser.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithCallSession tells the query-builder to eager-load the nodes that are connected to
+// the "call_session" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CallParticipantQuery) WithCallSession(opts ...func(*CallSessionQuery)) *CallParticipantQuery {
+	query := (&CallSessionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCallSession = query
+	return _q
+}
+
+// WithUser tells the query-builder to eager-load the nodes that are connected to
+// the "user" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CallParticipantQuery) WithUser(opts ...func(*UserQuery)) *CallParticipantQuery {
+	query := (&UserClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withUser = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -333,8 +405,12 @@ func (_q *CallParticipantQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *CallParticipantQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*CallParticipant, error) {
 	var (
-		nodes = []*CallParticipant{}
-		_spec = _q.querySpec()
+		nodes       = []*CallParticipant{}
+		_spec       = _q.querySpec()
+		loadedTypes = [2]bool{
+			_q.withCallSession != nil,
+			_q.withUser != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*CallParticipant).scanValues(nil, columns)
@@ -342,6 +418,7 @@ func (_q *CallParticipantQuery) sqlAll(ctx context.Context, hooks ...queryHook) 
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &CallParticipant{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -353,7 +430,78 @@ func (_q *CallParticipantQuery) sqlAll(ctx context.Context, hooks ...queryHook) 
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withCallSession; query != nil {
+		if err := _q.loadCallSession(ctx, query, nodes, nil,
+			func(n *CallParticipant, e *CallSession) { n.Edges.CallSession = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withUser; query != nil {
+		if err := _q.loadUser(ctx, query, nodes, nil,
+			func(n *CallParticipant, e *User) { n.Edges.User = e }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *CallParticipantQuery) loadCallSession(ctx context.Context, query *CallSessionQuery, nodes []*CallParticipant, init func(*CallParticipant), assign func(*CallParticipant, *CallSession)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CallParticipant)
+	for i := range nodes {
+		fk := nodes[i].CallSessionID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(callsession.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "call_session_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *CallParticipantQuery) loadUser(ctx context.Context, query *UserQuery, nodes []*CallParticipant, init func(*CallParticipant), assign func(*CallParticipant, *User)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*CallParticipant)
+	for i := range nodes {
+		fk := nodes[i].UserID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(user.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "user_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
 }
 
 func (_q *CallParticipantQuery) sqlCount(ctx context.Context) (int, error) {
@@ -380,6 +528,12 @@ func (_q *CallParticipantQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != callparticipant.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withCallSession != nil {
+			_spec.Node.AddColumnOnce(callparticipant.FieldCallSessionID)
+		}
+		if _q.withUser != nil {
+			_spec.Node.AddColumnOnce(callparticipant.FieldUserID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

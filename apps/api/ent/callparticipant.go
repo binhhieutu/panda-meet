@@ -10,6 +10,8 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/callparticipant"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/callsession"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
 	"github.com/google/uuid"
 )
 
@@ -29,8 +31,44 @@ type CallParticipant struct {
 	// JoinedAt holds the value of the "joined_at" field.
 	JoinedAt time.Time `json:"joined_at,omitempty"`
 	// LeftAt holds the value of the "left_at" field.
-	LeftAt       *time.Time `json:"left_at,omitempty"`
+	LeftAt *time.Time `json:"left_at,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the CallParticipantQuery when eager-loading is set.
+	Edges        CallParticipantEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// CallParticipantEdges holds the relations/edges for other nodes in the graph.
+type CallParticipantEdges struct {
+	// CallSession holds the value of the call_session edge.
+	CallSession *CallSession `json:"call_session,omitempty"`
+	// User holds the value of the user edge.
+	User *User `json:"user,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [2]bool
+}
+
+// CallSessionOrErr returns the CallSession value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CallParticipantEdges) CallSessionOrErr() (*CallSession, error) {
+	if e.CallSession != nil {
+		return e.CallSession, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: callsession.Label}
+	}
+	return nil, &NotLoadedError{edge: "call_session"}
+}
+
+// UserOrErr returns the User value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e CallParticipantEdges) UserOrErr() (*User, error) {
+	if e.User != nil {
+		return e.User, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: user.Label}
+	}
+	return nil, &NotLoadedError{edge: "user"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -113,6 +151,16 @@ func (_m *CallParticipant) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *CallParticipant) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryCallSession queries the "call_session" edge of the CallParticipant entity.
+func (_m *CallParticipant) QueryCallSession() *CallSessionQuery {
+	return NewCallParticipantClient(_m.config).QueryCallSession(_m)
+}
+
+// QueryUser queries the "user" edge of the CallParticipant entity.
+func (_m *CallParticipant) QueryUser() *UserQuery {
+	return NewCallParticipantClient(_m.config).QueryUser(_m)
 }
 
 // Update returns a builder for updating this CallParticipant.

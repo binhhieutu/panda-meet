@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/refreshtoken"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
 	"github.com/google/uuid"
 )
 
@@ -111,9 +112,45 @@ func (_u *RefreshTokenUpdate) ClearReplacedByTokenID() *RefreshTokenUpdate {
 	return _u
 }
 
+// SetUser sets the "user" edge to the User entity.
+func (_u *RefreshTokenUpdate) SetUser(v *User) *RefreshTokenUpdate {
+	return _u.SetUserID(v.ID)
+}
+
+// SetReplacementTokenID sets the "replacement_token" edge to the RefreshToken entity by ID.
+func (_u *RefreshTokenUpdate) SetReplacementTokenID(id uuid.UUID) *RefreshTokenUpdate {
+	_u.mutation.SetReplacementTokenID(id)
+	return _u
+}
+
+// SetNillableReplacementTokenID sets the "replacement_token" edge to the RefreshToken entity by ID if the given value is not nil.
+func (_u *RefreshTokenUpdate) SetNillableReplacementTokenID(id *uuid.UUID) *RefreshTokenUpdate {
+	if id != nil {
+		_u = _u.SetReplacementTokenID(*id)
+	}
+	return _u
+}
+
+// SetReplacementToken sets the "replacement_token" edge to the RefreshToken entity.
+func (_u *RefreshTokenUpdate) SetReplacementToken(v *RefreshToken) *RefreshTokenUpdate {
+	return _u.SetReplacementTokenID(v.ID)
+}
+
 // Mutation returns the RefreshTokenMutation object of the builder.
 func (_u *RefreshTokenUpdate) Mutation() *RefreshTokenMutation {
 	return _u.mutation
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (_u *RefreshTokenUpdate) ClearUser() *RefreshTokenUpdate {
+	_u.mutation.ClearUser()
+	return _u
+}
+
+// ClearReplacementToken clears the "replacement_token" edge to the RefreshToken entity.
+func (_u *RefreshTokenUpdate) ClearReplacementToken() *RefreshTokenUpdate {
+	_u.mutation.ClearReplacementToken()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -150,6 +187,9 @@ func (_u *RefreshTokenUpdate) check() error {
 			return &ValidationError{Name: "token_hash", err: fmt.Errorf(`ent: validator failed for field "RefreshToken.token_hash": %w`, err)}
 		}
 	}
+	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "RefreshToken.user"`)
+	}
 	return nil
 }
 
@@ -165,9 +205,6 @@ func (_u *RefreshTokenUpdate) sqlSave(ctx context.Context) (_node int, err error
 			}
 		}
 	}
-	if value, ok := _u.mutation.UserID(); ok {
-		_spec.SetField(refreshtoken.FieldUserID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.TokenHash(); ok {
 		_spec.SetField(refreshtoken.FieldTokenHash, field.TypeString, value)
 	}
@@ -180,11 +217,63 @@ func (_u *RefreshTokenUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if _u.mutation.RevokedAtCleared() {
 		_spec.ClearField(refreshtoken.FieldRevokedAt, field.TypeTime)
 	}
-	if value, ok := _u.mutation.ReplacedByTokenID(); ok {
-		_spec.SetField(refreshtoken.FieldReplacedByTokenID, field.TypeUUID, value)
+	if _u.mutation.UserCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   refreshtoken.UserTable,
+			Columns: []string{refreshtoken.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if _u.mutation.ReplacedByTokenIDCleared() {
-		_spec.ClearField(refreshtoken.FieldReplacedByTokenID, field.TypeUUID)
+	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   refreshtoken.UserTable,
+			Columns: []string{refreshtoken.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReplacementTokenCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   refreshtoken.ReplacementTokenTable,
+			Columns: []string{refreshtoken.ReplacementTokenColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(refreshtoken.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReplacementTokenIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   refreshtoken.ReplacementTokenTable,
+			Columns: []string{refreshtoken.ReplacementTokenColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(refreshtoken.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -288,9 +377,45 @@ func (_u *RefreshTokenUpdateOne) ClearReplacedByTokenID() *RefreshTokenUpdateOne
 	return _u
 }
 
+// SetUser sets the "user" edge to the User entity.
+func (_u *RefreshTokenUpdateOne) SetUser(v *User) *RefreshTokenUpdateOne {
+	return _u.SetUserID(v.ID)
+}
+
+// SetReplacementTokenID sets the "replacement_token" edge to the RefreshToken entity by ID.
+func (_u *RefreshTokenUpdateOne) SetReplacementTokenID(id uuid.UUID) *RefreshTokenUpdateOne {
+	_u.mutation.SetReplacementTokenID(id)
+	return _u
+}
+
+// SetNillableReplacementTokenID sets the "replacement_token" edge to the RefreshToken entity by ID if the given value is not nil.
+func (_u *RefreshTokenUpdateOne) SetNillableReplacementTokenID(id *uuid.UUID) *RefreshTokenUpdateOne {
+	if id != nil {
+		_u = _u.SetReplacementTokenID(*id)
+	}
+	return _u
+}
+
+// SetReplacementToken sets the "replacement_token" edge to the RefreshToken entity.
+func (_u *RefreshTokenUpdateOne) SetReplacementToken(v *RefreshToken) *RefreshTokenUpdateOne {
+	return _u.SetReplacementTokenID(v.ID)
+}
+
 // Mutation returns the RefreshTokenMutation object of the builder.
 func (_u *RefreshTokenUpdateOne) Mutation() *RefreshTokenMutation {
 	return _u.mutation
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (_u *RefreshTokenUpdateOne) ClearUser() *RefreshTokenUpdateOne {
+	_u.mutation.ClearUser()
+	return _u
+}
+
+// ClearReplacementToken clears the "replacement_token" edge to the RefreshToken entity.
+func (_u *RefreshTokenUpdateOne) ClearReplacementToken() *RefreshTokenUpdateOne {
+	_u.mutation.ClearReplacementToken()
+	return _u
 }
 
 // Where appends a list predicates to the RefreshTokenUpdate builder.
@@ -340,6 +465,9 @@ func (_u *RefreshTokenUpdateOne) check() error {
 			return &ValidationError{Name: "token_hash", err: fmt.Errorf(`ent: validator failed for field "RefreshToken.token_hash": %w`, err)}
 		}
 	}
+	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "RefreshToken.user"`)
+	}
 	return nil
 }
 
@@ -372,9 +500,6 @@ func (_u *RefreshTokenUpdateOne) sqlSave(ctx context.Context) (_node *RefreshTok
 			}
 		}
 	}
-	if value, ok := _u.mutation.UserID(); ok {
-		_spec.SetField(refreshtoken.FieldUserID, field.TypeUUID, value)
-	}
 	if value, ok := _u.mutation.TokenHash(); ok {
 		_spec.SetField(refreshtoken.FieldTokenHash, field.TypeString, value)
 	}
@@ -387,11 +512,63 @@ func (_u *RefreshTokenUpdateOne) sqlSave(ctx context.Context) (_node *RefreshTok
 	if _u.mutation.RevokedAtCleared() {
 		_spec.ClearField(refreshtoken.FieldRevokedAt, field.TypeTime)
 	}
-	if value, ok := _u.mutation.ReplacedByTokenID(); ok {
-		_spec.SetField(refreshtoken.FieldReplacedByTokenID, field.TypeUUID, value)
+	if _u.mutation.UserCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   refreshtoken.UserTable,
+			Columns: []string{refreshtoken.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if _u.mutation.ReplacedByTokenIDCleared() {
-		_spec.ClearField(refreshtoken.FieldReplacedByTokenID, field.TypeUUID)
+	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   refreshtoken.UserTable,
+			Columns: []string{refreshtoken.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReplacementTokenCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   refreshtoken.ReplacementTokenTable,
+			Columns: []string{refreshtoken.ReplacementTokenColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(refreshtoken.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReplacementTokenIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   refreshtoken.ReplacementTokenTable,
+			Columns: []string{refreshtoken.ReplacementTokenColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(refreshtoken.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &RefreshToken{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -10,7 +10,12 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/callparticipant"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/callsession"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/recording"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/room"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/workspace"
 	"github.com/google/uuid"
 )
 
@@ -99,6 +104,57 @@ func (_c *CallSessionCreate) SetNillableID(v *uuid.UUID) *CallSessionCreate {
 	return _c
 }
 
+// SetWorkspace sets the "workspace" edge to the Workspace entity.
+func (_c *CallSessionCreate) SetWorkspace(v *Workspace) *CallSessionCreate {
+	return _c.SetWorkspaceID(v.ID)
+}
+
+// SetRoom sets the "room" edge to the Room entity.
+func (_c *CallSessionCreate) SetRoom(v *Room) *CallSessionCreate {
+	return _c.SetRoomID(v.ID)
+}
+
+// SetStarterID sets the "starter" edge to the User entity by ID.
+func (_c *CallSessionCreate) SetStarterID(id uuid.UUID) *CallSessionCreate {
+	_c.mutation.SetStarterID(id)
+	return _c
+}
+
+// SetStarter sets the "starter" edge to the User entity.
+func (_c *CallSessionCreate) SetStarter(v *User) *CallSessionCreate {
+	return _c.SetStarterID(v.ID)
+}
+
+// AddParticipantIDs adds the "participants" edge to the CallParticipant entity by IDs.
+func (_c *CallSessionCreate) AddParticipantIDs(ids ...uuid.UUID) *CallSessionCreate {
+	_c.mutation.AddParticipantIDs(ids...)
+	return _c
+}
+
+// AddParticipants adds the "participants" edges to the CallParticipant entity.
+func (_c *CallSessionCreate) AddParticipants(v ...*CallParticipant) *CallSessionCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddParticipantIDs(ids...)
+}
+
+// AddRecordingIDs adds the "recordings" edge to the Recording entity by IDs.
+func (_c *CallSessionCreate) AddRecordingIDs(ids ...uuid.UUID) *CallSessionCreate {
+	_c.mutation.AddRecordingIDs(ids...)
+	return _c
+}
+
+// AddRecordings adds the "recordings" edges to the Recording entity.
+func (_c *CallSessionCreate) AddRecordings(v ...*Recording) *CallSessionCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddRecordingIDs(ids...)
+}
+
 // Mutation returns the CallSessionMutation object of the builder.
 func (_c *CallSessionCreate) Mutation() *CallSessionMutation {
 	return _c.mutation
@@ -182,6 +238,15 @@ func (_c *CallSessionCreate) check() error {
 	if _, ok := _c.mutation.StartedAt(); !ok {
 		return &ValidationError{Name: "started_at", err: errors.New(`ent: missing required field "CallSession.started_at"`)}
 	}
+	if len(_c.mutation.WorkspaceIDs()) == 0 {
+		return &ValidationError{Name: "workspace", err: errors.New(`ent: missing required edge "CallSession.workspace"`)}
+	}
+	if len(_c.mutation.RoomIDs()) == 0 {
+		return &ValidationError{Name: "room", err: errors.New(`ent: missing required edge "CallSession.room"`)}
+	}
+	if len(_c.mutation.StarterIDs()) == 0 {
+		return &ValidationError{Name: "starter", err: errors.New(`ent: missing required edge "CallSession.starter"`)}
+	}
 	return nil
 }
 
@@ -217,14 +282,6 @@ func (_c *CallSessionCreate) createSpec() (*CallSession, *sqlgraph.CreateSpec) {
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.WorkspaceID(); ok {
-		_spec.SetField(callsession.FieldWorkspaceID, field.TypeUUID, value)
-		_node.WorkspaceID = value
-	}
-	if value, ok := _c.mutation.RoomID(); ok {
-		_spec.SetField(callsession.FieldRoomID, field.TypeUUID, value)
-		_node.RoomID = value
-	}
 	if value, ok := _c.mutation.LivekitRoomName(); ok {
 		_spec.SetField(callsession.FieldLivekitRoomName, field.TypeString, value)
 		_node.LivekitRoomName = value
@@ -237,10 +294,6 @@ func (_c *CallSessionCreate) createSpec() (*CallSession, *sqlgraph.CreateSpec) {
 		_spec.SetField(callsession.FieldStatus, field.TypeString, value)
 		_node.Status = value
 	}
-	if value, ok := _c.mutation.StartedBy(); ok {
-		_spec.SetField(callsession.FieldStartedBy, field.TypeUUID, value)
-		_node.StartedBy = value
-	}
 	if value, ok := _c.mutation.StartedAt(); ok {
 		_spec.SetField(callsession.FieldStartedAt, field.TypeTime, value)
 		_node.StartedAt = value
@@ -248,6 +301,89 @@ func (_c *CallSessionCreate) createSpec() (*CallSession, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.EndedAt(); ok {
 		_spec.SetField(callsession.FieldEndedAt, field.TypeTime, value)
 		_node.EndedAt = &value
+	}
+	if nodes := _c.mutation.WorkspaceIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callsession.WorkspaceTable,
+			Columns: []string{callsession.WorkspaceColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspace.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.WorkspaceID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.RoomIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callsession.RoomTable,
+			Columns: []string{callsession.RoomColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(room.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.RoomID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.StarterIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callsession.StarterTable,
+			Columns: []string{callsession.StarterColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.StartedBy = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ParticipantsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   callsession.ParticipantsTable,
+			Columns: []string{callsession.ParticipantsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callparticipant.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.RecordingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   callsession.RecordingsTable,
+			Columns: []string{callsession.RecordingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(recording.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

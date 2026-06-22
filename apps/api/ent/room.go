@@ -10,6 +10,8 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/room"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/workspace"
 	"github.com/google/uuid"
 )
 
@@ -27,8 +29,77 @@ type Room struct {
 	// CreatedBy holds the value of the "created_by" field.
 	CreatedBy uuid.UUID `json:"created_by,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
-	CreatedAt    time.Time `json:"created_at,omitempty"`
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the RoomQuery when eager-loading is set.
+	Edges        RoomEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// RoomEdges holds the relations/edges for other nodes in the graph.
+type RoomEdges struct {
+	// Workspace holds the value of the workspace edge.
+	Workspace *Workspace `json:"workspace,omitempty"`
+	// Creator holds the value of the creator edge.
+	Creator *User `json:"creator,omitempty"`
+	// RoomMembers holds the value of the room_members edge.
+	RoomMembers []*RoomMember `json:"room_members,omitempty"`
+	// Messages holds the value of the messages edge.
+	Messages []*Message `json:"messages,omitempty"`
+	// CallSessions holds the value of the call_sessions edge.
+	CallSessions []*CallSession `json:"call_sessions,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [5]bool
+}
+
+// WorkspaceOrErr returns the Workspace value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RoomEdges) WorkspaceOrErr() (*Workspace, error) {
+	if e.Workspace != nil {
+		return e.Workspace, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: workspace.Label}
+	}
+	return nil, &NotLoadedError{edge: "workspace"}
+}
+
+// CreatorOrErr returns the Creator value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RoomEdges) CreatorOrErr() (*User, error) {
+	if e.Creator != nil {
+		return e.Creator, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: user.Label}
+	}
+	return nil, &NotLoadedError{edge: "creator"}
+}
+
+// RoomMembersOrErr returns the RoomMembers value or an error if the edge
+// was not loaded in eager-loading.
+func (e RoomEdges) RoomMembersOrErr() ([]*RoomMember, error) {
+	if e.loadedTypes[2] {
+		return e.RoomMembers, nil
+	}
+	return nil, &NotLoadedError{edge: "room_members"}
+}
+
+// MessagesOrErr returns the Messages value or an error if the edge
+// was not loaded in eager-loading.
+func (e RoomEdges) MessagesOrErr() ([]*Message, error) {
+	if e.loadedTypes[3] {
+		return e.Messages, nil
+	}
+	return nil, &NotLoadedError{edge: "messages"}
+}
+
+// CallSessionsOrErr returns the CallSessions value or an error if the edge
+// was not loaded in eager-loading.
+func (e RoomEdges) CallSessionsOrErr() ([]*CallSession, error) {
+	if e.loadedTypes[4] {
+		return e.CallSessions, nil
+	}
+	return nil, &NotLoadedError{edge: "call_sessions"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -104,6 +175,31 @@ func (_m *Room) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Room) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryWorkspace queries the "workspace" edge of the Room entity.
+func (_m *Room) QueryWorkspace() *WorkspaceQuery {
+	return NewRoomClient(_m.config).QueryWorkspace(_m)
+}
+
+// QueryCreator queries the "creator" edge of the Room entity.
+func (_m *Room) QueryCreator() *UserQuery {
+	return NewRoomClient(_m.config).QueryCreator(_m)
+}
+
+// QueryRoomMembers queries the "room_members" edge of the Room entity.
+func (_m *Room) QueryRoomMembers() *RoomMemberQuery {
+	return NewRoomClient(_m.config).QueryRoomMembers(_m)
+}
+
+// QueryMessages queries the "messages" edge of the Room entity.
+func (_m *Room) QueryMessages() *MessageQuery {
+	return NewRoomClient(_m.config).QueryMessages(_m)
+}
+
+// QueryCallSessions queries the "call_sessions" edge of the Room entity.
+func (_m *Room) QueryCallSessions() *CallSessionQuery {
+	return NewRoomClient(_m.config).QueryCallSessions(_m)
 }
 
 // Update returns a builder for updating this Room.

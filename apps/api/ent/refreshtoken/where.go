@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
 	"github.com/google/uuid"
 )
@@ -103,26 +104,6 @@ func UserIDIn(vs ...uuid.UUID) predicate.RefreshToken {
 // UserIDNotIn applies the NotIn predicate on the "user_id" field.
 func UserIDNotIn(vs ...uuid.UUID) predicate.RefreshToken {
 	return predicate.RefreshToken(sql.FieldNotIn(FieldUserID, vs...))
-}
-
-// UserIDGT applies the GT predicate on the "user_id" field.
-func UserIDGT(v uuid.UUID) predicate.RefreshToken {
-	return predicate.RefreshToken(sql.FieldGT(FieldUserID, v))
-}
-
-// UserIDGTE applies the GTE predicate on the "user_id" field.
-func UserIDGTE(v uuid.UUID) predicate.RefreshToken {
-	return predicate.RefreshToken(sql.FieldGTE(FieldUserID, v))
-}
-
-// UserIDLT applies the LT predicate on the "user_id" field.
-func UserIDLT(v uuid.UUID) predicate.RefreshToken {
-	return predicate.RefreshToken(sql.FieldLT(FieldUserID, v))
-}
-
-// UserIDLTE applies the LTE predicate on the "user_id" field.
-func UserIDLTE(v uuid.UUID) predicate.RefreshToken {
-	return predicate.RefreshToken(sql.FieldLTE(FieldUserID, v))
 }
 
 // TokenHashEQ applies the EQ predicate on the "token_hash" field.
@@ -300,26 +281,6 @@ func ReplacedByTokenIDNotIn(vs ...uuid.UUID) predicate.RefreshToken {
 	return predicate.RefreshToken(sql.FieldNotIn(FieldReplacedByTokenID, vs...))
 }
 
-// ReplacedByTokenIDGT applies the GT predicate on the "replaced_by_token_id" field.
-func ReplacedByTokenIDGT(v uuid.UUID) predicate.RefreshToken {
-	return predicate.RefreshToken(sql.FieldGT(FieldReplacedByTokenID, v))
-}
-
-// ReplacedByTokenIDGTE applies the GTE predicate on the "replaced_by_token_id" field.
-func ReplacedByTokenIDGTE(v uuid.UUID) predicate.RefreshToken {
-	return predicate.RefreshToken(sql.FieldGTE(FieldReplacedByTokenID, v))
-}
-
-// ReplacedByTokenIDLT applies the LT predicate on the "replaced_by_token_id" field.
-func ReplacedByTokenIDLT(v uuid.UUID) predicate.RefreshToken {
-	return predicate.RefreshToken(sql.FieldLT(FieldReplacedByTokenID, v))
-}
-
-// ReplacedByTokenIDLTE applies the LTE predicate on the "replaced_by_token_id" field.
-func ReplacedByTokenIDLTE(v uuid.UUID) predicate.RefreshToken {
-	return predicate.RefreshToken(sql.FieldLTE(FieldReplacedByTokenID, v))
-}
-
 // ReplacedByTokenIDIsNil applies the IsNil predicate on the "replaced_by_token_id" field.
 func ReplacedByTokenIDIsNil() predicate.RefreshToken {
 	return predicate.RefreshToken(sql.FieldIsNull(FieldReplacedByTokenID))
@@ -368,6 +329,52 @@ func CreatedAtLT(v time.Time) predicate.RefreshToken {
 // CreatedAtLTE applies the LTE predicate on the "created_at" field.
 func CreatedAtLTE(v time.Time) predicate.RefreshToken {
 	return predicate.RefreshToken(sql.FieldLTE(FieldCreatedAt, v))
+}
+
+// HasUser applies the HasEdge predicate on the "user" edge.
+func HasUser() predicate.RefreshToken {
+	return predicate.RefreshToken(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasUserWith applies the HasEdge predicate on the "user" edge with a given conditions (other predicates).
+func HasUserWith(preds ...predicate.User) predicate.RefreshToken {
+	return predicate.RefreshToken(func(s *sql.Selector) {
+		step := newUserStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasReplacementToken applies the HasEdge predicate on the "replacement_token" edge.
+func HasReplacementToken() predicate.RefreshToken {
+	return predicate.RefreshToken(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, ReplacementTokenTable, ReplacementTokenColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReplacementTokenWith applies the HasEdge predicate on the "replacement_token" edge with a given conditions (other predicates).
+func HasReplacementTokenWith(preds ...predicate.RefreshToken) predicate.RefreshToken {
+	return predicate.RefreshToken(func(s *sql.Selector) {
+		step := newReplacementTokenStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

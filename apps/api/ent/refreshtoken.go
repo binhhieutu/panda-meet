@@ -10,6 +10,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/refreshtoken"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
 	"github.com/google/uuid"
 )
 
@@ -29,8 +30,44 @@ type RefreshToken struct {
 	// ReplacedByTokenID holds the value of the "replaced_by_token_id" field.
 	ReplacedByTokenID *uuid.UUID `json:"replaced_by_token_id,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
-	CreatedAt    time.Time `json:"created_at,omitempty"`
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the RefreshTokenQuery when eager-loading is set.
+	Edges        RefreshTokenEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// RefreshTokenEdges holds the relations/edges for other nodes in the graph.
+type RefreshTokenEdges struct {
+	// User holds the value of the user edge.
+	User *User `json:"user,omitempty"`
+	// ReplacementToken holds the value of the replacement_token edge.
+	ReplacementToken *RefreshToken `json:"replacement_token,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [2]bool
+}
+
+// UserOrErr returns the User value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RefreshTokenEdges) UserOrErr() (*User, error) {
+	if e.User != nil {
+		return e.User, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: user.Label}
+	}
+	return nil, &NotLoadedError{edge: "user"}
+}
+
+// ReplacementTokenOrErr returns the ReplacementToken value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RefreshTokenEdges) ReplacementTokenOrErr() (*RefreshToken, error) {
+	if e.ReplacementToken != nil {
+		return e.ReplacementToken, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: refreshtoken.Label}
+	}
+	return nil, &NotLoadedError{edge: "replacement_token"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -116,6 +153,16 @@ func (_m *RefreshToken) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *RefreshToken) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryUser queries the "user" edge of the RefreshToken entity.
+func (_m *RefreshToken) QueryUser() *UserQuery {
+	return NewRefreshTokenClient(_m.config).QueryUser(_m)
+}
+
+// QueryReplacementToken queries the "replacement_token" edge of the RefreshToken entity.
+func (_m *RefreshToken) QueryReplacementToken() *RefreshTokenQuery {
+	return NewRefreshTokenClient(_m.config).QueryReplacementToken(_m)
 }
 
 // Update returns a builder for updating this RefreshToken.

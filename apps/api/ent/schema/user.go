@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"entgo.io/ent"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 	"github.com/google/uuid"
@@ -29,5 +30,22 @@ func (User) Fields() []ent.Field {
 func (User) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("workspace_id", "email").Unique(),
+	}
+}
+
+func (User) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.From("workspace", Workspace.Type).
+			Ref("users").
+			Field("workspace_id").
+			Unique().
+			Required(),
+		edge.To("refresh_tokens", RefreshToken.Type),
+		edge.To("created_rooms", Room.Type),
+		edge.To("sent_messages", Message.Type),
+		edge.To("started_call_sessions", CallSession.Type),
+		edge.To("call_participants", CallParticipant.Type),
+		edge.To("started_recordings", Recording.Type),
+		edge.To("room_members", RoomMember.Type),
 	}
 }

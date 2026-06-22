@@ -47,19 +47,21 @@ const (
 // CallParticipantMutation represents an operation that mutates the CallParticipant nodes in the graph.
 type CallParticipantMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *uuid.UUID
-	call_session_id  *uuid.UUID
-	user_id          *uuid.UUID
-	livekit_identity *string
-	status           *string
-	joined_at        *time.Time
-	left_at          *time.Time
-	clearedFields    map[string]struct{}
-	done             bool
-	oldValue         func(context.Context) (*CallParticipant, error)
-	predicates       []predicate.CallParticipant
+	op                  Op
+	typ                 string
+	id                  *uuid.UUID
+	livekit_identity    *string
+	status              *string
+	joined_at           *time.Time
+	left_at             *time.Time
+	clearedFields       map[string]struct{}
+	call_session        *uuid.UUID
+	clearedcall_session bool
+	user                *uuid.UUID
+	cleareduser         bool
+	done                bool
+	oldValue            func(context.Context) (*CallParticipant, error)
+	predicates          []predicate.CallParticipant
 }
 
 var _ ent.Mutation = (*CallParticipantMutation)(nil)
@@ -168,12 +170,12 @@ func (m *CallParticipantMutation) IDs(ctx context.Context) ([]uuid.UUID, error) 
 
 // SetCallSessionID sets the "call_session_id" field.
 func (m *CallParticipantMutation) SetCallSessionID(u uuid.UUID) {
-	m.call_session_id = &u
+	m.call_session = &u
 }
 
 // CallSessionID returns the value of the "call_session_id" field in the mutation.
 func (m *CallParticipantMutation) CallSessionID() (r uuid.UUID, exists bool) {
-	v := m.call_session_id
+	v := m.call_session
 	if v == nil {
 		return
 	}
@@ -199,17 +201,17 @@ func (m *CallParticipantMutation) OldCallSessionID(ctx context.Context) (v uuid.
 
 // ResetCallSessionID resets all changes to the "call_session_id" field.
 func (m *CallParticipantMutation) ResetCallSessionID() {
-	m.call_session_id = nil
+	m.call_session = nil
 }
 
 // SetUserID sets the "user_id" field.
 func (m *CallParticipantMutation) SetUserID(u uuid.UUID) {
-	m.user_id = &u
+	m.user = &u
 }
 
 // UserID returns the value of the "user_id" field in the mutation.
 func (m *CallParticipantMutation) UserID() (r uuid.UUID, exists bool) {
-	v := m.user_id
+	v := m.user
 	if v == nil {
 		return
 	}
@@ -235,7 +237,7 @@ func (m *CallParticipantMutation) OldUserID(ctx context.Context) (v uuid.UUID, e
 
 // ResetUserID resets all changes to the "user_id" field.
 func (m *CallParticipantMutation) ResetUserID() {
-	m.user_id = nil
+	m.user = nil
 }
 
 // SetLivekitIdentity sets the "livekit_identity" field.
@@ -395,6 +397,60 @@ func (m *CallParticipantMutation) ResetLeftAt() {
 	delete(m.clearedFields, callparticipant.FieldLeftAt)
 }
 
+// ClearCallSession clears the "call_session" edge to the CallSession entity.
+func (m *CallParticipantMutation) ClearCallSession() {
+	m.clearedcall_session = true
+	m.clearedFields[callparticipant.FieldCallSessionID] = struct{}{}
+}
+
+// CallSessionCleared reports if the "call_session" edge to the CallSession entity was cleared.
+func (m *CallParticipantMutation) CallSessionCleared() bool {
+	return m.clearedcall_session
+}
+
+// CallSessionIDs returns the "call_session" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CallSessionID instead. It exists only for internal usage by the builders.
+func (m *CallParticipantMutation) CallSessionIDs() (ids []uuid.UUID) {
+	if id := m.call_session; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCallSession resets all changes to the "call_session" edge.
+func (m *CallParticipantMutation) ResetCallSession() {
+	m.call_session = nil
+	m.clearedcall_session = false
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *CallParticipantMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[callparticipant.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *CallParticipantMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *CallParticipantMutation) UserIDs() (ids []uuid.UUID) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *CallParticipantMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
 // Where appends a list predicates to the CallParticipantMutation builder.
 func (m *CallParticipantMutation) Where(ps ...predicate.CallParticipant) {
 	m.predicates = append(m.predicates, ps...)
@@ -430,10 +486,10 @@ func (m *CallParticipantMutation) Type() string {
 // AddedFields().
 func (m *CallParticipantMutation) Fields() []string {
 	fields := make([]string, 0, 6)
-	if m.call_session_id != nil {
+	if m.call_session != nil {
 		fields = append(fields, callparticipant.FieldCallSessionID)
 	}
-	if m.user_id != nil {
+	if m.user != nil {
 		fields = append(fields, callparticipant.FieldUserID)
 	}
 	if m.livekit_identity != nil {
@@ -622,19 +678,35 @@ func (m *CallParticipantMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CallParticipantMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.call_session != nil {
+		edges = append(edges, callparticipant.EdgeCallSession)
+	}
+	if m.user != nil {
+		edges = append(edges, callparticipant.EdgeUser)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CallParticipantMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case callparticipant.EdgeCallSession:
+		if id := m.call_session; id != nil {
+			return []ent.Value{*id}
+		}
+	case callparticipant.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CallParticipantMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -646,46 +718,83 @@ func (m *CallParticipantMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CallParticipantMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.clearedcall_session {
+		edges = append(edges, callparticipant.EdgeCallSession)
+	}
+	if m.cleareduser {
+		edges = append(edges, callparticipant.EdgeUser)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CallParticipantMutation) EdgeCleared(name string) bool {
+	switch name {
+	case callparticipant.EdgeCallSession:
+		return m.clearedcall_session
+	case callparticipant.EdgeUser:
+		return m.cleareduser
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CallParticipantMutation) ClearEdge(name string) error {
+	switch name {
+	case callparticipant.EdgeCallSession:
+		m.ClearCallSession()
+		return nil
+	case callparticipant.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
 	return fmt.Errorf("unknown CallParticipant unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CallParticipantMutation) ResetEdge(name string) error {
+	switch name {
+	case callparticipant.EdgeCallSession:
+		m.ResetCallSession()
+		return nil
+	case callparticipant.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
 	return fmt.Errorf("unknown CallParticipant edge %s", name)
 }
 
 // CallSessionMutation represents an operation that mutates the CallSession nodes in the graph.
 type CallSessionMutation struct {
 	config
-	op                Op
-	typ               string
-	id                *uuid.UUID
-	workspace_id      *uuid.UUID
-	room_id           *uuid.UUID
-	livekit_room_name *string
-	_type             *string
-	status            *string
-	started_by        *uuid.UUID
-	started_at        *time.Time
-	ended_at          *time.Time
-	clearedFields     map[string]struct{}
-	done              bool
-	oldValue          func(context.Context) (*CallSession, error)
-	predicates        []predicate.CallSession
+	op                  Op
+	typ                 string
+	id                  *uuid.UUID
+	livekit_room_name   *string
+	_type               *string
+	status              *string
+	started_at          *time.Time
+	ended_at            *time.Time
+	clearedFields       map[string]struct{}
+	workspace           *uuid.UUID
+	clearedworkspace    bool
+	room                *uuid.UUID
+	clearedroom         bool
+	starter             *uuid.UUID
+	clearedstarter      bool
+	participants        map[uuid.UUID]struct{}
+	removedparticipants map[uuid.UUID]struct{}
+	clearedparticipants bool
+	recordings          map[uuid.UUID]struct{}
+	removedrecordings   map[uuid.UUID]struct{}
+	clearedrecordings   bool
+	done                bool
+	oldValue            func(context.Context) (*CallSession, error)
+	predicates          []predicate.CallSession
 }
 
 var _ ent.Mutation = (*CallSessionMutation)(nil)
@@ -794,12 +903,12 @@ func (m *CallSessionMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 
 // SetWorkspaceID sets the "workspace_id" field.
 func (m *CallSessionMutation) SetWorkspaceID(u uuid.UUID) {
-	m.workspace_id = &u
+	m.workspace = &u
 }
 
 // WorkspaceID returns the value of the "workspace_id" field in the mutation.
 func (m *CallSessionMutation) WorkspaceID() (r uuid.UUID, exists bool) {
-	v := m.workspace_id
+	v := m.workspace
 	if v == nil {
 		return
 	}
@@ -825,17 +934,17 @@ func (m *CallSessionMutation) OldWorkspaceID(ctx context.Context) (v uuid.UUID, 
 
 // ResetWorkspaceID resets all changes to the "workspace_id" field.
 func (m *CallSessionMutation) ResetWorkspaceID() {
-	m.workspace_id = nil
+	m.workspace = nil
 }
 
 // SetRoomID sets the "room_id" field.
 func (m *CallSessionMutation) SetRoomID(u uuid.UUID) {
-	m.room_id = &u
+	m.room = &u
 }
 
 // RoomID returns the value of the "room_id" field in the mutation.
 func (m *CallSessionMutation) RoomID() (r uuid.UUID, exists bool) {
-	v := m.room_id
+	v := m.room
 	if v == nil {
 		return
 	}
@@ -861,7 +970,7 @@ func (m *CallSessionMutation) OldRoomID(ctx context.Context) (v uuid.UUID, err e
 
 // ResetRoomID resets all changes to the "room_id" field.
 func (m *CallSessionMutation) ResetRoomID() {
-	m.room_id = nil
+	m.room = nil
 }
 
 // SetLivekitRoomName sets the "livekit_room_name" field.
@@ -974,12 +1083,12 @@ func (m *CallSessionMutation) ResetStatus() {
 
 // SetStartedBy sets the "started_by" field.
 func (m *CallSessionMutation) SetStartedBy(u uuid.UUID) {
-	m.started_by = &u
+	m.starter = &u
 }
 
 // StartedBy returns the value of the "started_by" field in the mutation.
 func (m *CallSessionMutation) StartedBy() (r uuid.UUID, exists bool) {
-	v := m.started_by
+	v := m.starter
 	if v == nil {
 		return
 	}
@@ -1005,7 +1114,7 @@ func (m *CallSessionMutation) OldStartedBy(ctx context.Context) (v uuid.UUID, er
 
 // ResetStartedBy resets all changes to the "started_by" field.
 func (m *CallSessionMutation) ResetStartedBy() {
-	m.started_by = nil
+	m.starter = nil
 }
 
 // SetStartedAt sets the "started_at" field.
@@ -1093,6 +1202,208 @@ func (m *CallSessionMutation) ResetEndedAt() {
 	delete(m.clearedFields, callsession.FieldEndedAt)
 }
 
+// ClearWorkspace clears the "workspace" edge to the Workspace entity.
+func (m *CallSessionMutation) ClearWorkspace() {
+	m.clearedworkspace = true
+	m.clearedFields[callsession.FieldWorkspaceID] = struct{}{}
+}
+
+// WorkspaceCleared reports if the "workspace" edge to the Workspace entity was cleared.
+func (m *CallSessionMutation) WorkspaceCleared() bool {
+	return m.clearedworkspace
+}
+
+// WorkspaceIDs returns the "workspace" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// WorkspaceID instead. It exists only for internal usage by the builders.
+func (m *CallSessionMutation) WorkspaceIDs() (ids []uuid.UUID) {
+	if id := m.workspace; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetWorkspace resets all changes to the "workspace" edge.
+func (m *CallSessionMutation) ResetWorkspace() {
+	m.workspace = nil
+	m.clearedworkspace = false
+}
+
+// ClearRoom clears the "room" edge to the Room entity.
+func (m *CallSessionMutation) ClearRoom() {
+	m.clearedroom = true
+	m.clearedFields[callsession.FieldRoomID] = struct{}{}
+}
+
+// RoomCleared reports if the "room" edge to the Room entity was cleared.
+func (m *CallSessionMutation) RoomCleared() bool {
+	return m.clearedroom
+}
+
+// RoomIDs returns the "room" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RoomID instead. It exists only for internal usage by the builders.
+func (m *CallSessionMutation) RoomIDs() (ids []uuid.UUID) {
+	if id := m.room; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRoom resets all changes to the "room" edge.
+func (m *CallSessionMutation) ResetRoom() {
+	m.room = nil
+	m.clearedroom = false
+}
+
+// SetStarterID sets the "starter" edge to the User entity by id.
+func (m *CallSessionMutation) SetStarterID(id uuid.UUID) {
+	m.starter = &id
+}
+
+// ClearStarter clears the "starter" edge to the User entity.
+func (m *CallSessionMutation) ClearStarter() {
+	m.clearedstarter = true
+	m.clearedFields[callsession.FieldStartedBy] = struct{}{}
+}
+
+// StarterCleared reports if the "starter" edge to the User entity was cleared.
+func (m *CallSessionMutation) StarterCleared() bool {
+	return m.clearedstarter
+}
+
+// StarterID returns the "starter" edge ID in the mutation.
+func (m *CallSessionMutation) StarterID() (id uuid.UUID, exists bool) {
+	if m.starter != nil {
+		return *m.starter, true
+	}
+	return
+}
+
+// StarterIDs returns the "starter" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// StarterID instead. It exists only for internal usage by the builders.
+func (m *CallSessionMutation) StarterIDs() (ids []uuid.UUID) {
+	if id := m.starter; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetStarter resets all changes to the "starter" edge.
+func (m *CallSessionMutation) ResetStarter() {
+	m.starter = nil
+	m.clearedstarter = false
+}
+
+// AddParticipantIDs adds the "participants" edge to the CallParticipant entity by ids.
+func (m *CallSessionMutation) AddParticipantIDs(ids ...uuid.UUID) {
+	if m.participants == nil {
+		m.participants = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.participants[ids[i]] = struct{}{}
+	}
+}
+
+// ClearParticipants clears the "participants" edge to the CallParticipant entity.
+func (m *CallSessionMutation) ClearParticipants() {
+	m.clearedparticipants = true
+}
+
+// ParticipantsCleared reports if the "participants" edge to the CallParticipant entity was cleared.
+func (m *CallSessionMutation) ParticipantsCleared() bool {
+	return m.clearedparticipants
+}
+
+// RemoveParticipantIDs removes the "participants" edge to the CallParticipant entity by IDs.
+func (m *CallSessionMutation) RemoveParticipantIDs(ids ...uuid.UUID) {
+	if m.removedparticipants == nil {
+		m.removedparticipants = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.participants, ids[i])
+		m.removedparticipants[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedParticipants returns the removed IDs of the "participants" edge to the CallParticipant entity.
+func (m *CallSessionMutation) RemovedParticipantsIDs() (ids []uuid.UUID) {
+	for id := range m.removedparticipants {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ParticipantsIDs returns the "participants" edge IDs in the mutation.
+func (m *CallSessionMutation) ParticipantsIDs() (ids []uuid.UUID) {
+	for id := range m.participants {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetParticipants resets all changes to the "participants" edge.
+func (m *CallSessionMutation) ResetParticipants() {
+	m.participants = nil
+	m.clearedparticipants = false
+	m.removedparticipants = nil
+}
+
+// AddRecordingIDs adds the "recordings" edge to the Recording entity by ids.
+func (m *CallSessionMutation) AddRecordingIDs(ids ...uuid.UUID) {
+	if m.recordings == nil {
+		m.recordings = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.recordings[ids[i]] = struct{}{}
+	}
+}
+
+// ClearRecordings clears the "recordings" edge to the Recording entity.
+func (m *CallSessionMutation) ClearRecordings() {
+	m.clearedrecordings = true
+}
+
+// RecordingsCleared reports if the "recordings" edge to the Recording entity was cleared.
+func (m *CallSessionMutation) RecordingsCleared() bool {
+	return m.clearedrecordings
+}
+
+// RemoveRecordingIDs removes the "recordings" edge to the Recording entity by IDs.
+func (m *CallSessionMutation) RemoveRecordingIDs(ids ...uuid.UUID) {
+	if m.removedrecordings == nil {
+		m.removedrecordings = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.recordings, ids[i])
+		m.removedrecordings[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedRecordings returns the removed IDs of the "recordings" edge to the Recording entity.
+func (m *CallSessionMutation) RemovedRecordingsIDs() (ids []uuid.UUID) {
+	for id := range m.removedrecordings {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// RecordingsIDs returns the "recordings" edge IDs in the mutation.
+func (m *CallSessionMutation) RecordingsIDs() (ids []uuid.UUID) {
+	for id := range m.recordings {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetRecordings resets all changes to the "recordings" edge.
+func (m *CallSessionMutation) ResetRecordings() {
+	m.recordings = nil
+	m.clearedrecordings = false
+	m.removedrecordings = nil
+}
+
 // Where appends a list predicates to the CallSessionMutation builder.
 func (m *CallSessionMutation) Where(ps ...predicate.CallSession) {
 	m.predicates = append(m.predicates, ps...)
@@ -1128,10 +1439,10 @@ func (m *CallSessionMutation) Type() string {
 // AddedFields().
 func (m *CallSessionMutation) Fields() []string {
 	fields := make([]string, 0, 8)
-	if m.workspace_id != nil {
+	if m.workspace != nil {
 		fields = append(fields, callsession.FieldWorkspaceID)
 	}
-	if m.room_id != nil {
+	if m.room != nil {
 		fields = append(fields, callsession.FieldRoomID)
 	}
 	if m.livekit_room_name != nil {
@@ -1143,7 +1454,7 @@ func (m *CallSessionMutation) Fields() []string {
 	if m.status != nil {
 		fields = append(fields, callsession.FieldStatus)
 	}
-	if m.started_by != nil {
+	if m.starter != nil {
 		fields = append(fields, callsession.FieldStartedBy)
 	}
 	if m.started_at != nil {
@@ -1354,69 +1665,188 @@ func (m *CallSessionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CallSessionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
+	if m.workspace != nil {
+		edges = append(edges, callsession.EdgeWorkspace)
+	}
+	if m.room != nil {
+		edges = append(edges, callsession.EdgeRoom)
+	}
+	if m.starter != nil {
+		edges = append(edges, callsession.EdgeStarter)
+	}
+	if m.participants != nil {
+		edges = append(edges, callsession.EdgeParticipants)
+	}
+	if m.recordings != nil {
+		edges = append(edges, callsession.EdgeRecordings)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *CallSessionMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case callsession.EdgeWorkspace:
+		if id := m.workspace; id != nil {
+			return []ent.Value{*id}
+		}
+	case callsession.EdgeRoom:
+		if id := m.room; id != nil {
+			return []ent.Value{*id}
+		}
+	case callsession.EdgeStarter:
+		if id := m.starter; id != nil {
+			return []ent.Value{*id}
+		}
+	case callsession.EdgeParticipants:
+		ids := make([]ent.Value, 0, len(m.participants))
+		for id := range m.participants {
+			ids = append(ids, id)
+		}
+		return ids
+	case callsession.EdgeRecordings:
+		ids := make([]ent.Value, 0, len(m.recordings))
+		for id := range m.recordings {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CallSessionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
+	if m.removedparticipants != nil {
+		edges = append(edges, callsession.EdgeParticipants)
+	}
+	if m.removedrecordings != nil {
+		edges = append(edges, callsession.EdgeRecordings)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *CallSessionMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case callsession.EdgeParticipants:
+		ids := make([]ent.Value, 0, len(m.removedparticipants))
+		for id := range m.removedparticipants {
+			ids = append(ids, id)
+		}
+		return ids
+	case callsession.EdgeRecordings:
+		ids := make([]ent.Value, 0, len(m.removedrecordings))
+		for id := range m.removedrecordings {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CallSessionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
+	if m.clearedworkspace {
+		edges = append(edges, callsession.EdgeWorkspace)
+	}
+	if m.clearedroom {
+		edges = append(edges, callsession.EdgeRoom)
+	}
+	if m.clearedstarter {
+		edges = append(edges, callsession.EdgeStarter)
+	}
+	if m.clearedparticipants {
+		edges = append(edges, callsession.EdgeParticipants)
+	}
+	if m.clearedrecordings {
+		edges = append(edges, callsession.EdgeRecordings)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *CallSessionMutation) EdgeCleared(name string) bool {
+	switch name {
+	case callsession.EdgeWorkspace:
+		return m.clearedworkspace
+	case callsession.EdgeRoom:
+		return m.clearedroom
+	case callsession.EdgeStarter:
+		return m.clearedstarter
+	case callsession.EdgeParticipants:
+		return m.clearedparticipants
+	case callsession.EdgeRecordings:
+		return m.clearedrecordings
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *CallSessionMutation) ClearEdge(name string) error {
+	switch name {
+	case callsession.EdgeWorkspace:
+		m.ClearWorkspace()
+		return nil
+	case callsession.EdgeRoom:
+		m.ClearRoom()
+		return nil
+	case callsession.EdgeStarter:
+		m.ClearStarter()
+		return nil
+	}
 	return fmt.Errorf("unknown CallSession unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *CallSessionMutation) ResetEdge(name string) error {
+	switch name {
+	case callsession.EdgeWorkspace:
+		m.ResetWorkspace()
+		return nil
+	case callsession.EdgeRoom:
+		m.ResetRoom()
+		return nil
+	case callsession.EdgeStarter:
+		m.ResetStarter()
+		return nil
+	case callsession.EdgeParticipants:
+		m.ResetParticipants()
+		return nil
+	case callsession.EdgeRecordings:
+		m.ResetRecordings()
+		return nil
+	}
 	return fmt.Errorf("unknown CallSession edge %s", name)
 }
 
 // MessageMutation represents an operation that mutates the Message nodes in the graph.
 type MessageMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	workspace_id  *uuid.UUID
-	room_id       *uuid.UUID
-	sender_id     *uuid.UUID
-	body          *string
-	created_at    *time.Time
-	edited_at     *time.Time
-	deleted_at    *time.Time
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Message, error)
-	predicates    []predicate.Message
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	body             *string
+	created_at       *time.Time
+	edited_at        *time.Time
+	deleted_at       *time.Time
+	clearedFields    map[string]struct{}
+	workspace        *uuid.UUID
+	clearedworkspace bool
+	room             *uuid.UUID
+	clearedroom      bool
+	sender           *uuid.UUID
+	clearedsender    bool
+	done             bool
+	oldValue         func(context.Context) (*Message, error)
+	predicates       []predicate.Message
 }
 
 var _ ent.Mutation = (*MessageMutation)(nil)
@@ -1525,12 +1955,12 @@ func (m *MessageMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 
 // SetWorkspaceID sets the "workspace_id" field.
 func (m *MessageMutation) SetWorkspaceID(u uuid.UUID) {
-	m.workspace_id = &u
+	m.workspace = &u
 }
 
 // WorkspaceID returns the value of the "workspace_id" field in the mutation.
 func (m *MessageMutation) WorkspaceID() (r uuid.UUID, exists bool) {
-	v := m.workspace_id
+	v := m.workspace
 	if v == nil {
 		return
 	}
@@ -1556,17 +1986,17 @@ func (m *MessageMutation) OldWorkspaceID(ctx context.Context) (v uuid.UUID, err 
 
 // ResetWorkspaceID resets all changes to the "workspace_id" field.
 func (m *MessageMutation) ResetWorkspaceID() {
-	m.workspace_id = nil
+	m.workspace = nil
 }
 
 // SetRoomID sets the "room_id" field.
 func (m *MessageMutation) SetRoomID(u uuid.UUID) {
-	m.room_id = &u
+	m.room = &u
 }
 
 // RoomID returns the value of the "room_id" field in the mutation.
 func (m *MessageMutation) RoomID() (r uuid.UUID, exists bool) {
-	v := m.room_id
+	v := m.room
 	if v == nil {
 		return
 	}
@@ -1592,17 +2022,17 @@ func (m *MessageMutation) OldRoomID(ctx context.Context) (v uuid.UUID, err error
 
 // ResetRoomID resets all changes to the "room_id" field.
 func (m *MessageMutation) ResetRoomID() {
-	m.room_id = nil
+	m.room = nil
 }
 
 // SetSenderID sets the "sender_id" field.
 func (m *MessageMutation) SetSenderID(u uuid.UUID) {
-	m.sender_id = &u
+	m.sender = &u
 }
 
 // SenderID returns the value of the "sender_id" field in the mutation.
 func (m *MessageMutation) SenderID() (r uuid.UUID, exists bool) {
-	v := m.sender_id
+	v := m.sender
 	if v == nil {
 		return
 	}
@@ -1628,7 +2058,7 @@ func (m *MessageMutation) OldSenderID(ctx context.Context) (v uuid.UUID, err err
 
 // ResetSenderID resets all changes to the "sender_id" field.
 func (m *MessageMutation) ResetSenderID() {
-	m.sender_id = nil
+	m.sender = nil
 }
 
 // SetBody sets the "body" field.
@@ -1801,6 +2231,87 @@ func (m *MessageMutation) ResetDeletedAt() {
 	delete(m.clearedFields, message.FieldDeletedAt)
 }
 
+// ClearWorkspace clears the "workspace" edge to the Workspace entity.
+func (m *MessageMutation) ClearWorkspace() {
+	m.clearedworkspace = true
+	m.clearedFields[message.FieldWorkspaceID] = struct{}{}
+}
+
+// WorkspaceCleared reports if the "workspace" edge to the Workspace entity was cleared.
+func (m *MessageMutation) WorkspaceCleared() bool {
+	return m.clearedworkspace
+}
+
+// WorkspaceIDs returns the "workspace" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// WorkspaceID instead. It exists only for internal usage by the builders.
+func (m *MessageMutation) WorkspaceIDs() (ids []uuid.UUID) {
+	if id := m.workspace; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetWorkspace resets all changes to the "workspace" edge.
+func (m *MessageMutation) ResetWorkspace() {
+	m.workspace = nil
+	m.clearedworkspace = false
+}
+
+// ClearRoom clears the "room" edge to the Room entity.
+func (m *MessageMutation) ClearRoom() {
+	m.clearedroom = true
+	m.clearedFields[message.FieldRoomID] = struct{}{}
+}
+
+// RoomCleared reports if the "room" edge to the Room entity was cleared.
+func (m *MessageMutation) RoomCleared() bool {
+	return m.clearedroom
+}
+
+// RoomIDs returns the "room" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RoomID instead. It exists only for internal usage by the builders.
+func (m *MessageMutation) RoomIDs() (ids []uuid.UUID) {
+	if id := m.room; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRoom resets all changes to the "room" edge.
+func (m *MessageMutation) ResetRoom() {
+	m.room = nil
+	m.clearedroom = false
+}
+
+// ClearSender clears the "sender" edge to the User entity.
+func (m *MessageMutation) ClearSender() {
+	m.clearedsender = true
+	m.clearedFields[message.FieldSenderID] = struct{}{}
+}
+
+// SenderCleared reports if the "sender" edge to the User entity was cleared.
+func (m *MessageMutation) SenderCleared() bool {
+	return m.clearedsender
+}
+
+// SenderIDs returns the "sender" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SenderID instead. It exists only for internal usage by the builders.
+func (m *MessageMutation) SenderIDs() (ids []uuid.UUID) {
+	if id := m.sender; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSender resets all changes to the "sender" edge.
+func (m *MessageMutation) ResetSender() {
+	m.sender = nil
+	m.clearedsender = false
+}
+
 // Where appends a list predicates to the MessageMutation builder.
 func (m *MessageMutation) Where(ps ...predicate.Message) {
 	m.predicates = append(m.predicates, ps...)
@@ -1836,13 +2347,13 @@ func (m *MessageMutation) Type() string {
 // AddedFields().
 func (m *MessageMutation) Fields() []string {
 	fields := make([]string, 0, 7)
-	if m.workspace_id != nil {
+	if m.workspace != nil {
 		fields = append(fields, message.FieldWorkspaceID)
 	}
-	if m.room_id != nil {
+	if m.room != nil {
 		fields = append(fields, message.FieldRoomID)
 	}
-	if m.sender_id != nil {
+	if m.sender != nil {
 		fields = append(fields, message.FieldSenderID)
 	}
 	if m.body != nil {
@@ -2051,19 +2562,42 @@ func (m *MessageMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *MessageMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 3)
+	if m.workspace != nil {
+		edges = append(edges, message.EdgeWorkspace)
+	}
+	if m.room != nil {
+		edges = append(edges, message.EdgeRoom)
+	}
+	if m.sender != nil {
+		edges = append(edges, message.EdgeSender)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *MessageMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case message.EdgeWorkspace:
+		if id := m.workspace; id != nil {
+			return []ent.Value{*id}
+		}
+	case message.EdgeRoom:
+		if id := m.room; id != nil {
+			return []ent.Value{*id}
+		}
+	case message.EdgeSender:
+		if id := m.sender; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *MessageMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 3)
 	return edges
 }
 
@@ -2075,25 +2609,64 @@ func (m *MessageMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *MessageMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 3)
+	if m.clearedworkspace {
+		edges = append(edges, message.EdgeWorkspace)
+	}
+	if m.clearedroom {
+		edges = append(edges, message.EdgeRoom)
+	}
+	if m.clearedsender {
+		edges = append(edges, message.EdgeSender)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *MessageMutation) EdgeCleared(name string) bool {
+	switch name {
+	case message.EdgeWorkspace:
+		return m.clearedworkspace
+	case message.EdgeRoom:
+		return m.clearedroom
+	case message.EdgeSender:
+		return m.clearedsender
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *MessageMutation) ClearEdge(name string) error {
+	switch name {
+	case message.EdgeWorkspace:
+		m.ClearWorkspace()
+		return nil
+	case message.EdgeRoom:
+		m.ClearRoom()
+		return nil
+	case message.EdgeSender:
+		m.ClearSender()
+		return nil
+	}
 	return fmt.Errorf("unknown Message unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *MessageMutation) ResetEdge(name string) error {
+	switch name {
+	case message.EdgeWorkspace:
+		m.ResetWorkspace()
+		return nil
+	case message.EdgeRoom:
+		m.ResetRoom()
+		return nil
+	case message.EdgeSender:
+		m.ResetSender()
+		return nil
+	}
 	return fmt.Errorf("unknown Message edge %s", name)
 }
 
@@ -2103,17 +2676,20 @@ type RecordingMutation struct {
 	op                  Op
 	typ                 string
 	id                  *uuid.UUID
-	workspace_id        *uuid.UUID
-	call_session_id     *uuid.UUID
 	egress_id           *string
 	status              *string
 	object_key          *string
-	started_by          *uuid.UUID
 	started_at          *time.Time
 	ended_at            *time.Time
 	duration_seconds    *int
 	addduration_seconds *int
 	clearedFields       map[string]struct{}
+	workspace           *uuid.UUID
+	clearedworkspace    bool
+	call_session        *uuid.UUID
+	clearedcall_session bool
+	starter             *uuid.UUID
+	clearedstarter      bool
 	done                bool
 	oldValue            func(context.Context) (*Recording, error)
 	predicates          []predicate.Recording
@@ -2225,12 +2801,12 @@ func (m *RecordingMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 
 // SetWorkspaceID sets the "workspace_id" field.
 func (m *RecordingMutation) SetWorkspaceID(u uuid.UUID) {
-	m.workspace_id = &u
+	m.workspace = &u
 }
 
 // WorkspaceID returns the value of the "workspace_id" field in the mutation.
 func (m *RecordingMutation) WorkspaceID() (r uuid.UUID, exists bool) {
-	v := m.workspace_id
+	v := m.workspace
 	if v == nil {
 		return
 	}
@@ -2256,17 +2832,17 @@ func (m *RecordingMutation) OldWorkspaceID(ctx context.Context) (v uuid.UUID, er
 
 // ResetWorkspaceID resets all changes to the "workspace_id" field.
 func (m *RecordingMutation) ResetWorkspaceID() {
-	m.workspace_id = nil
+	m.workspace = nil
 }
 
 // SetCallSessionID sets the "call_session_id" field.
 func (m *RecordingMutation) SetCallSessionID(u uuid.UUID) {
-	m.call_session_id = &u
+	m.call_session = &u
 }
 
 // CallSessionID returns the value of the "call_session_id" field in the mutation.
 func (m *RecordingMutation) CallSessionID() (r uuid.UUID, exists bool) {
-	v := m.call_session_id
+	v := m.call_session
 	if v == nil {
 		return
 	}
@@ -2292,7 +2868,7 @@ func (m *RecordingMutation) OldCallSessionID(ctx context.Context) (v uuid.UUID, 
 
 // ResetCallSessionID resets all changes to the "call_session_id" field.
 func (m *RecordingMutation) ResetCallSessionID() {
-	m.call_session_id = nil
+	m.call_session = nil
 }
 
 // SetEgressID sets the "egress_id" field.
@@ -2431,12 +3007,12 @@ func (m *RecordingMutation) ResetObjectKey() {
 
 // SetStartedBy sets the "started_by" field.
 func (m *RecordingMutation) SetStartedBy(u uuid.UUID) {
-	m.started_by = &u
+	m.starter = &u
 }
 
 // StartedBy returns the value of the "started_by" field in the mutation.
 func (m *RecordingMutation) StartedBy() (r uuid.UUID, exists bool) {
-	v := m.started_by
+	v := m.starter
 	if v == nil {
 		return
 	}
@@ -2462,7 +3038,7 @@ func (m *RecordingMutation) OldStartedBy(ctx context.Context) (v uuid.UUID, err 
 
 // ResetStartedBy resets all changes to the "started_by" field.
 func (m *RecordingMutation) ResetStartedBy() {
-	m.started_by = nil
+	m.starter = nil
 }
 
 // SetStartedAt sets the "started_at" field.
@@ -2620,6 +3196,100 @@ func (m *RecordingMutation) ResetDurationSeconds() {
 	delete(m.clearedFields, recording.FieldDurationSeconds)
 }
 
+// ClearWorkspace clears the "workspace" edge to the Workspace entity.
+func (m *RecordingMutation) ClearWorkspace() {
+	m.clearedworkspace = true
+	m.clearedFields[recording.FieldWorkspaceID] = struct{}{}
+}
+
+// WorkspaceCleared reports if the "workspace" edge to the Workspace entity was cleared.
+func (m *RecordingMutation) WorkspaceCleared() bool {
+	return m.clearedworkspace
+}
+
+// WorkspaceIDs returns the "workspace" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// WorkspaceID instead. It exists only for internal usage by the builders.
+func (m *RecordingMutation) WorkspaceIDs() (ids []uuid.UUID) {
+	if id := m.workspace; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetWorkspace resets all changes to the "workspace" edge.
+func (m *RecordingMutation) ResetWorkspace() {
+	m.workspace = nil
+	m.clearedworkspace = false
+}
+
+// ClearCallSession clears the "call_session" edge to the CallSession entity.
+func (m *RecordingMutation) ClearCallSession() {
+	m.clearedcall_session = true
+	m.clearedFields[recording.FieldCallSessionID] = struct{}{}
+}
+
+// CallSessionCleared reports if the "call_session" edge to the CallSession entity was cleared.
+func (m *RecordingMutation) CallSessionCleared() bool {
+	return m.clearedcall_session
+}
+
+// CallSessionIDs returns the "call_session" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CallSessionID instead. It exists only for internal usage by the builders.
+func (m *RecordingMutation) CallSessionIDs() (ids []uuid.UUID) {
+	if id := m.call_session; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCallSession resets all changes to the "call_session" edge.
+func (m *RecordingMutation) ResetCallSession() {
+	m.call_session = nil
+	m.clearedcall_session = false
+}
+
+// SetStarterID sets the "starter" edge to the User entity by id.
+func (m *RecordingMutation) SetStarterID(id uuid.UUID) {
+	m.starter = &id
+}
+
+// ClearStarter clears the "starter" edge to the User entity.
+func (m *RecordingMutation) ClearStarter() {
+	m.clearedstarter = true
+	m.clearedFields[recording.FieldStartedBy] = struct{}{}
+}
+
+// StarterCleared reports if the "starter" edge to the User entity was cleared.
+func (m *RecordingMutation) StarterCleared() bool {
+	return m.clearedstarter
+}
+
+// StarterID returns the "starter" edge ID in the mutation.
+func (m *RecordingMutation) StarterID() (id uuid.UUID, exists bool) {
+	if m.starter != nil {
+		return *m.starter, true
+	}
+	return
+}
+
+// StarterIDs returns the "starter" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// StarterID instead. It exists only for internal usage by the builders.
+func (m *RecordingMutation) StarterIDs() (ids []uuid.UUID) {
+	if id := m.starter; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetStarter resets all changes to the "starter" edge.
+func (m *RecordingMutation) ResetStarter() {
+	m.starter = nil
+	m.clearedstarter = false
+}
+
 // Where appends a list predicates to the RecordingMutation builder.
 func (m *RecordingMutation) Where(ps ...predicate.Recording) {
 	m.predicates = append(m.predicates, ps...)
@@ -2655,10 +3325,10 @@ func (m *RecordingMutation) Type() string {
 // AddedFields().
 func (m *RecordingMutation) Fields() []string {
 	fields := make([]string, 0, 9)
-	if m.workspace_id != nil {
+	if m.workspace != nil {
 		fields = append(fields, recording.FieldWorkspaceID)
 	}
-	if m.call_session_id != nil {
+	if m.call_session != nil {
 		fields = append(fields, recording.FieldCallSessionID)
 	}
 	if m.egress_id != nil {
@@ -2670,7 +3340,7 @@ func (m *RecordingMutation) Fields() []string {
 	if m.object_key != nil {
 		fields = append(fields, recording.FieldObjectKey)
 	}
-	if m.started_by != nil {
+	if m.starter != nil {
 		fields = append(fields, recording.FieldStartedBy)
 	}
 	if m.started_at != nil {
@@ -2931,19 +3601,42 @@ func (m *RecordingMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *RecordingMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 3)
+	if m.workspace != nil {
+		edges = append(edges, recording.EdgeWorkspace)
+	}
+	if m.call_session != nil {
+		edges = append(edges, recording.EdgeCallSession)
+	}
+	if m.starter != nil {
+		edges = append(edges, recording.EdgeStarter)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *RecordingMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case recording.EdgeWorkspace:
+		if id := m.workspace; id != nil {
+			return []ent.Value{*id}
+		}
+	case recording.EdgeCallSession:
+		if id := m.call_session; id != nil {
+			return []ent.Value{*id}
+		}
+	case recording.EdgeStarter:
+		if id := m.starter; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *RecordingMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 3)
 	return edges
 }
 
@@ -2955,44 +3648,85 @@ func (m *RecordingMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *RecordingMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 3)
+	if m.clearedworkspace {
+		edges = append(edges, recording.EdgeWorkspace)
+	}
+	if m.clearedcall_session {
+		edges = append(edges, recording.EdgeCallSession)
+	}
+	if m.clearedstarter {
+		edges = append(edges, recording.EdgeStarter)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *RecordingMutation) EdgeCleared(name string) bool {
+	switch name {
+	case recording.EdgeWorkspace:
+		return m.clearedworkspace
+	case recording.EdgeCallSession:
+		return m.clearedcall_session
+	case recording.EdgeStarter:
+		return m.clearedstarter
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *RecordingMutation) ClearEdge(name string) error {
+	switch name {
+	case recording.EdgeWorkspace:
+		m.ClearWorkspace()
+		return nil
+	case recording.EdgeCallSession:
+		m.ClearCallSession()
+		return nil
+	case recording.EdgeStarter:
+		m.ClearStarter()
+		return nil
+	}
 	return fmt.Errorf("unknown Recording unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *RecordingMutation) ResetEdge(name string) error {
+	switch name {
+	case recording.EdgeWorkspace:
+		m.ResetWorkspace()
+		return nil
+	case recording.EdgeCallSession:
+		m.ResetCallSession()
+		return nil
+	case recording.EdgeStarter:
+		m.ResetStarter()
+		return nil
+	}
 	return fmt.Errorf("unknown Recording edge %s", name)
 }
 
 // RefreshTokenMutation represents an operation that mutates the RefreshToken nodes in the graph.
 type RefreshTokenMutation struct {
 	config
-	op                   Op
-	typ                  string
-	id                   *uuid.UUID
-	user_id              *uuid.UUID
-	token_hash           *string
-	expires_at           *time.Time
-	revoked_at           *time.Time
-	replaced_by_token_id *uuid.UUID
-	created_at           *time.Time
-	clearedFields        map[string]struct{}
-	done                 bool
-	oldValue             func(context.Context) (*RefreshToken, error)
-	predicates           []predicate.RefreshToken
+	op                       Op
+	typ                      string
+	id                       *uuid.UUID
+	token_hash               *string
+	expires_at               *time.Time
+	revoked_at               *time.Time
+	created_at               *time.Time
+	clearedFields            map[string]struct{}
+	user                     *uuid.UUID
+	cleareduser              bool
+	replacement_token        *uuid.UUID
+	clearedreplacement_token bool
+	done                     bool
+	oldValue                 func(context.Context) (*RefreshToken, error)
+	predicates               []predicate.RefreshToken
 }
 
 var _ ent.Mutation = (*RefreshTokenMutation)(nil)
@@ -3101,12 +3835,12 @@ func (m *RefreshTokenMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 
 // SetUserID sets the "user_id" field.
 func (m *RefreshTokenMutation) SetUserID(u uuid.UUID) {
-	m.user_id = &u
+	m.user = &u
 }
 
 // UserID returns the value of the "user_id" field in the mutation.
 func (m *RefreshTokenMutation) UserID() (r uuid.UUID, exists bool) {
-	v := m.user_id
+	v := m.user
 	if v == nil {
 		return
 	}
@@ -3132,7 +3866,7 @@ func (m *RefreshTokenMutation) OldUserID(ctx context.Context) (v uuid.UUID, err 
 
 // ResetUserID resets all changes to the "user_id" field.
 func (m *RefreshTokenMutation) ResetUserID() {
-	m.user_id = nil
+	m.user = nil
 }
 
 // SetTokenHash sets the "token_hash" field.
@@ -3258,12 +3992,12 @@ func (m *RefreshTokenMutation) ResetRevokedAt() {
 
 // SetReplacedByTokenID sets the "replaced_by_token_id" field.
 func (m *RefreshTokenMutation) SetReplacedByTokenID(u uuid.UUID) {
-	m.replaced_by_token_id = &u
+	m.replacement_token = &u
 }
 
 // ReplacedByTokenID returns the value of the "replaced_by_token_id" field in the mutation.
 func (m *RefreshTokenMutation) ReplacedByTokenID() (r uuid.UUID, exists bool) {
-	v := m.replaced_by_token_id
+	v := m.replacement_token
 	if v == nil {
 		return
 	}
@@ -3289,7 +4023,7 @@ func (m *RefreshTokenMutation) OldReplacedByTokenID(ctx context.Context) (v *uui
 
 // ClearReplacedByTokenID clears the value of the "replaced_by_token_id" field.
 func (m *RefreshTokenMutation) ClearReplacedByTokenID() {
-	m.replaced_by_token_id = nil
+	m.replacement_token = nil
 	m.clearedFields[refreshtoken.FieldReplacedByTokenID] = struct{}{}
 }
 
@@ -3301,7 +4035,7 @@ func (m *RefreshTokenMutation) ReplacedByTokenIDCleared() bool {
 
 // ResetReplacedByTokenID resets all changes to the "replaced_by_token_id" field.
 func (m *RefreshTokenMutation) ResetReplacedByTokenID() {
-	m.replaced_by_token_id = nil
+	m.replacement_token = nil
 	delete(m.clearedFields, refreshtoken.FieldReplacedByTokenID)
 }
 
@@ -3341,6 +4075,73 @@ func (m *RefreshTokenMutation) ResetCreatedAt() {
 	m.created_at = nil
 }
 
+// ClearUser clears the "user" edge to the User entity.
+func (m *RefreshTokenMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[refreshtoken.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *RefreshTokenMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *RefreshTokenMutation) UserIDs() (ids []uuid.UUID) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *RefreshTokenMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// SetReplacementTokenID sets the "replacement_token" edge to the RefreshToken entity by id.
+func (m *RefreshTokenMutation) SetReplacementTokenID(id uuid.UUID) {
+	m.replacement_token = &id
+}
+
+// ClearReplacementToken clears the "replacement_token" edge to the RefreshToken entity.
+func (m *RefreshTokenMutation) ClearReplacementToken() {
+	m.clearedreplacement_token = true
+	m.clearedFields[refreshtoken.FieldReplacedByTokenID] = struct{}{}
+}
+
+// ReplacementTokenCleared reports if the "replacement_token" edge to the RefreshToken entity was cleared.
+func (m *RefreshTokenMutation) ReplacementTokenCleared() bool {
+	return m.ReplacedByTokenIDCleared() || m.clearedreplacement_token
+}
+
+// ReplacementTokenID returns the "replacement_token" edge ID in the mutation.
+func (m *RefreshTokenMutation) ReplacementTokenID() (id uuid.UUID, exists bool) {
+	if m.replacement_token != nil {
+		return *m.replacement_token, true
+	}
+	return
+}
+
+// ReplacementTokenIDs returns the "replacement_token" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ReplacementTokenID instead. It exists only for internal usage by the builders.
+func (m *RefreshTokenMutation) ReplacementTokenIDs() (ids []uuid.UUID) {
+	if id := m.replacement_token; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetReplacementToken resets all changes to the "replacement_token" edge.
+func (m *RefreshTokenMutation) ResetReplacementToken() {
+	m.replacement_token = nil
+	m.clearedreplacement_token = false
+}
+
 // Where appends a list predicates to the RefreshTokenMutation builder.
 func (m *RefreshTokenMutation) Where(ps ...predicate.RefreshToken) {
 	m.predicates = append(m.predicates, ps...)
@@ -3376,7 +4177,7 @@ func (m *RefreshTokenMutation) Type() string {
 // AddedFields().
 func (m *RefreshTokenMutation) Fields() []string {
 	fields := make([]string, 0, 6)
-	if m.user_id != nil {
+	if m.user != nil {
 		fields = append(fields, refreshtoken.FieldUserID)
 	}
 	if m.token_hash != nil {
@@ -3388,7 +4189,7 @@ func (m *RefreshTokenMutation) Fields() []string {
 	if m.revoked_at != nil {
 		fields = append(fields, refreshtoken.FieldRevokedAt)
 	}
-	if m.replaced_by_token_id != nil {
+	if m.replacement_token != nil {
 		fields = append(fields, refreshtoken.FieldReplacedByTokenID)
 	}
 	if m.created_at != nil {
@@ -3574,19 +4375,35 @@ func (m *RefreshTokenMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *RefreshTokenMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.user != nil {
+		edges = append(edges, refreshtoken.EdgeUser)
+	}
+	if m.replacement_token != nil {
+		edges = append(edges, refreshtoken.EdgeReplacementToken)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *RefreshTokenMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case refreshtoken.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	case refreshtoken.EdgeReplacementToken:
+		if id := m.replacement_token; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *RefreshTokenMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -3598,43 +4415,82 @@ func (m *RefreshTokenMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *RefreshTokenMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.cleareduser {
+		edges = append(edges, refreshtoken.EdgeUser)
+	}
+	if m.clearedreplacement_token {
+		edges = append(edges, refreshtoken.EdgeReplacementToken)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *RefreshTokenMutation) EdgeCleared(name string) bool {
+	switch name {
+	case refreshtoken.EdgeUser:
+		return m.cleareduser
+	case refreshtoken.EdgeReplacementToken:
+		return m.clearedreplacement_token
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *RefreshTokenMutation) ClearEdge(name string) error {
+	switch name {
+	case refreshtoken.EdgeUser:
+		m.ClearUser()
+		return nil
+	case refreshtoken.EdgeReplacementToken:
+		m.ClearReplacementToken()
+		return nil
+	}
 	return fmt.Errorf("unknown RefreshToken unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *RefreshTokenMutation) ResetEdge(name string) error {
+	switch name {
+	case refreshtoken.EdgeUser:
+		m.ResetUser()
+		return nil
+	case refreshtoken.EdgeReplacementToken:
+		m.ResetReplacementToken()
+		return nil
+	}
 	return fmt.Errorf("unknown RefreshToken edge %s", name)
 }
 
 // RoomMutation represents an operation that mutates the Room nodes in the graph.
 type RoomMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	workspace_id  *uuid.UUID
-	name          *string
-	_type         *string
-	created_by    *uuid.UUID
-	created_at    *time.Time
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Room, error)
-	predicates    []predicate.Room
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	name                 *string
+	_type                *string
+	created_at           *time.Time
+	clearedFields        map[string]struct{}
+	workspace            *uuid.UUID
+	clearedworkspace     bool
+	creator              *uuid.UUID
+	clearedcreator       bool
+	room_members         map[uuid.UUID]struct{}
+	removedroom_members  map[uuid.UUID]struct{}
+	clearedroom_members  bool
+	messages             map[uuid.UUID]struct{}
+	removedmessages      map[uuid.UUID]struct{}
+	clearedmessages      bool
+	call_sessions        map[uuid.UUID]struct{}
+	removedcall_sessions map[uuid.UUID]struct{}
+	clearedcall_sessions bool
+	done                 bool
+	oldValue             func(context.Context) (*Room, error)
+	predicates           []predicate.Room
 }
 
 var _ ent.Mutation = (*RoomMutation)(nil)
@@ -3743,12 +4599,12 @@ func (m *RoomMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 
 // SetWorkspaceID sets the "workspace_id" field.
 func (m *RoomMutation) SetWorkspaceID(u uuid.UUID) {
-	m.workspace_id = &u
+	m.workspace = &u
 }
 
 // WorkspaceID returns the value of the "workspace_id" field in the mutation.
 func (m *RoomMutation) WorkspaceID() (r uuid.UUID, exists bool) {
-	v := m.workspace_id
+	v := m.workspace
 	if v == nil {
 		return
 	}
@@ -3774,7 +4630,7 @@ func (m *RoomMutation) OldWorkspaceID(ctx context.Context) (v uuid.UUID, err err
 
 // ResetWorkspaceID resets all changes to the "workspace_id" field.
 func (m *RoomMutation) ResetWorkspaceID() {
-	m.workspace_id = nil
+	m.workspace = nil
 }
 
 // SetName sets the "name" field.
@@ -3851,12 +4707,12 @@ func (m *RoomMutation) ResetType() {
 
 // SetCreatedBy sets the "created_by" field.
 func (m *RoomMutation) SetCreatedBy(u uuid.UUID) {
-	m.created_by = &u
+	m.creator = &u
 }
 
 // CreatedBy returns the value of the "created_by" field in the mutation.
 func (m *RoomMutation) CreatedBy() (r uuid.UUID, exists bool) {
-	v := m.created_by
+	v := m.creator
 	if v == nil {
 		return
 	}
@@ -3882,7 +4738,7 @@ func (m *RoomMutation) OldCreatedBy(ctx context.Context) (v uuid.UUID, err error
 
 // ResetCreatedBy resets all changes to the "created_by" field.
 func (m *RoomMutation) ResetCreatedBy() {
-	m.created_by = nil
+	m.creator = nil
 }
 
 // SetCreatedAt sets the "created_at" field.
@@ -3921,6 +4777,235 @@ func (m *RoomMutation) ResetCreatedAt() {
 	m.created_at = nil
 }
 
+// ClearWorkspace clears the "workspace" edge to the Workspace entity.
+func (m *RoomMutation) ClearWorkspace() {
+	m.clearedworkspace = true
+	m.clearedFields[room.FieldWorkspaceID] = struct{}{}
+}
+
+// WorkspaceCleared reports if the "workspace" edge to the Workspace entity was cleared.
+func (m *RoomMutation) WorkspaceCleared() bool {
+	return m.clearedworkspace
+}
+
+// WorkspaceIDs returns the "workspace" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// WorkspaceID instead. It exists only for internal usage by the builders.
+func (m *RoomMutation) WorkspaceIDs() (ids []uuid.UUID) {
+	if id := m.workspace; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetWorkspace resets all changes to the "workspace" edge.
+func (m *RoomMutation) ResetWorkspace() {
+	m.workspace = nil
+	m.clearedworkspace = false
+}
+
+// SetCreatorID sets the "creator" edge to the User entity by id.
+func (m *RoomMutation) SetCreatorID(id uuid.UUID) {
+	m.creator = &id
+}
+
+// ClearCreator clears the "creator" edge to the User entity.
+func (m *RoomMutation) ClearCreator() {
+	m.clearedcreator = true
+	m.clearedFields[room.FieldCreatedBy] = struct{}{}
+}
+
+// CreatorCleared reports if the "creator" edge to the User entity was cleared.
+func (m *RoomMutation) CreatorCleared() bool {
+	return m.clearedcreator
+}
+
+// CreatorID returns the "creator" edge ID in the mutation.
+func (m *RoomMutation) CreatorID() (id uuid.UUID, exists bool) {
+	if m.creator != nil {
+		return *m.creator, true
+	}
+	return
+}
+
+// CreatorIDs returns the "creator" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CreatorID instead. It exists only for internal usage by the builders.
+func (m *RoomMutation) CreatorIDs() (ids []uuid.UUID) {
+	if id := m.creator; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCreator resets all changes to the "creator" edge.
+func (m *RoomMutation) ResetCreator() {
+	m.creator = nil
+	m.clearedcreator = false
+}
+
+// AddRoomMemberIDs adds the "room_members" edge to the RoomMember entity by ids.
+func (m *RoomMutation) AddRoomMemberIDs(ids ...uuid.UUID) {
+	if m.room_members == nil {
+		m.room_members = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.room_members[ids[i]] = struct{}{}
+	}
+}
+
+// ClearRoomMembers clears the "room_members" edge to the RoomMember entity.
+func (m *RoomMutation) ClearRoomMembers() {
+	m.clearedroom_members = true
+}
+
+// RoomMembersCleared reports if the "room_members" edge to the RoomMember entity was cleared.
+func (m *RoomMutation) RoomMembersCleared() bool {
+	return m.clearedroom_members
+}
+
+// RemoveRoomMemberIDs removes the "room_members" edge to the RoomMember entity by IDs.
+func (m *RoomMutation) RemoveRoomMemberIDs(ids ...uuid.UUID) {
+	if m.removedroom_members == nil {
+		m.removedroom_members = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.room_members, ids[i])
+		m.removedroom_members[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedRoomMembers returns the removed IDs of the "room_members" edge to the RoomMember entity.
+func (m *RoomMutation) RemovedRoomMembersIDs() (ids []uuid.UUID) {
+	for id := range m.removedroom_members {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// RoomMembersIDs returns the "room_members" edge IDs in the mutation.
+func (m *RoomMutation) RoomMembersIDs() (ids []uuid.UUID) {
+	for id := range m.room_members {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetRoomMembers resets all changes to the "room_members" edge.
+func (m *RoomMutation) ResetRoomMembers() {
+	m.room_members = nil
+	m.clearedroom_members = false
+	m.removedroom_members = nil
+}
+
+// AddMessageIDs adds the "messages" edge to the Message entity by ids.
+func (m *RoomMutation) AddMessageIDs(ids ...uuid.UUID) {
+	if m.messages == nil {
+		m.messages = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.messages[ids[i]] = struct{}{}
+	}
+}
+
+// ClearMessages clears the "messages" edge to the Message entity.
+func (m *RoomMutation) ClearMessages() {
+	m.clearedmessages = true
+}
+
+// MessagesCleared reports if the "messages" edge to the Message entity was cleared.
+func (m *RoomMutation) MessagesCleared() bool {
+	return m.clearedmessages
+}
+
+// RemoveMessageIDs removes the "messages" edge to the Message entity by IDs.
+func (m *RoomMutation) RemoveMessageIDs(ids ...uuid.UUID) {
+	if m.removedmessages == nil {
+		m.removedmessages = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.messages, ids[i])
+		m.removedmessages[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedMessages returns the removed IDs of the "messages" edge to the Message entity.
+func (m *RoomMutation) RemovedMessagesIDs() (ids []uuid.UUID) {
+	for id := range m.removedmessages {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// MessagesIDs returns the "messages" edge IDs in the mutation.
+func (m *RoomMutation) MessagesIDs() (ids []uuid.UUID) {
+	for id := range m.messages {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetMessages resets all changes to the "messages" edge.
+func (m *RoomMutation) ResetMessages() {
+	m.messages = nil
+	m.clearedmessages = false
+	m.removedmessages = nil
+}
+
+// AddCallSessionIDs adds the "call_sessions" edge to the CallSession entity by ids.
+func (m *RoomMutation) AddCallSessionIDs(ids ...uuid.UUID) {
+	if m.call_sessions == nil {
+		m.call_sessions = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.call_sessions[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCallSessions clears the "call_sessions" edge to the CallSession entity.
+func (m *RoomMutation) ClearCallSessions() {
+	m.clearedcall_sessions = true
+}
+
+// CallSessionsCleared reports if the "call_sessions" edge to the CallSession entity was cleared.
+func (m *RoomMutation) CallSessionsCleared() bool {
+	return m.clearedcall_sessions
+}
+
+// RemoveCallSessionIDs removes the "call_sessions" edge to the CallSession entity by IDs.
+func (m *RoomMutation) RemoveCallSessionIDs(ids ...uuid.UUID) {
+	if m.removedcall_sessions == nil {
+		m.removedcall_sessions = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.call_sessions, ids[i])
+		m.removedcall_sessions[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCallSessions returns the removed IDs of the "call_sessions" edge to the CallSession entity.
+func (m *RoomMutation) RemovedCallSessionsIDs() (ids []uuid.UUID) {
+	for id := range m.removedcall_sessions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CallSessionsIDs returns the "call_sessions" edge IDs in the mutation.
+func (m *RoomMutation) CallSessionsIDs() (ids []uuid.UUID) {
+	for id := range m.call_sessions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCallSessions resets all changes to the "call_sessions" edge.
+func (m *RoomMutation) ResetCallSessions() {
+	m.call_sessions = nil
+	m.clearedcall_sessions = false
+	m.removedcall_sessions = nil
+}
+
 // Where appends a list predicates to the RoomMutation builder.
 func (m *RoomMutation) Where(ps ...predicate.Room) {
 	m.predicates = append(m.predicates, ps...)
@@ -3956,7 +5041,7 @@ func (m *RoomMutation) Type() string {
 // AddedFields().
 func (m *RoomMutation) Fields() []string {
 	fields := make([]string, 0, 5)
-	if m.workspace_id != nil {
+	if m.workspace != nil {
 		fields = append(fields, room.FieldWorkspaceID)
 	}
 	if m.name != nil {
@@ -3965,7 +5050,7 @@ func (m *RoomMutation) Fields() []string {
 	if m._type != nil {
 		fields = append(fields, room.FieldType)
 	}
-	if m.created_by != nil {
+	if m.creator != nil {
 		fields = append(fields, room.FieldCreatedBy)
 	}
 	if m.created_at != nil {
@@ -4122,49 +5207,173 @@ func (m *RoomMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *RoomMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
+	if m.workspace != nil {
+		edges = append(edges, room.EdgeWorkspace)
+	}
+	if m.creator != nil {
+		edges = append(edges, room.EdgeCreator)
+	}
+	if m.room_members != nil {
+		edges = append(edges, room.EdgeRoomMembers)
+	}
+	if m.messages != nil {
+		edges = append(edges, room.EdgeMessages)
+	}
+	if m.call_sessions != nil {
+		edges = append(edges, room.EdgeCallSessions)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *RoomMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case room.EdgeWorkspace:
+		if id := m.workspace; id != nil {
+			return []ent.Value{*id}
+		}
+	case room.EdgeCreator:
+		if id := m.creator; id != nil {
+			return []ent.Value{*id}
+		}
+	case room.EdgeRoomMembers:
+		ids := make([]ent.Value, 0, len(m.room_members))
+		for id := range m.room_members {
+			ids = append(ids, id)
+		}
+		return ids
+	case room.EdgeMessages:
+		ids := make([]ent.Value, 0, len(m.messages))
+		for id := range m.messages {
+			ids = append(ids, id)
+		}
+		return ids
+	case room.EdgeCallSessions:
+		ids := make([]ent.Value, 0, len(m.call_sessions))
+		for id := range m.call_sessions {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *RoomMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
+	if m.removedroom_members != nil {
+		edges = append(edges, room.EdgeRoomMembers)
+	}
+	if m.removedmessages != nil {
+		edges = append(edges, room.EdgeMessages)
+	}
+	if m.removedcall_sessions != nil {
+		edges = append(edges, room.EdgeCallSessions)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *RoomMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case room.EdgeRoomMembers:
+		ids := make([]ent.Value, 0, len(m.removedroom_members))
+		for id := range m.removedroom_members {
+			ids = append(ids, id)
+		}
+		return ids
+	case room.EdgeMessages:
+		ids := make([]ent.Value, 0, len(m.removedmessages))
+		for id := range m.removedmessages {
+			ids = append(ids, id)
+		}
+		return ids
+	case room.EdgeCallSessions:
+		ids := make([]ent.Value, 0, len(m.removedcall_sessions))
+		for id := range m.removedcall_sessions {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *RoomMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
+	if m.clearedworkspace {
+		edges = append(edges, room.EdgeWorkspace)
+	}
+	if m.clearedcreator {
+		edges = append(edges, room.EdgeCreator)
+	}
+	if m.clearedroom_members {
+		edges = append(edges, room.EdgeRoomMembers)
+	}
+	if m.clearedmessages {
+		edges = append(edges, room.EdgeMessages)
+	}
+	if m.clearedcall_sessions {
+		edges = append(edges, room.EdgeCallSessions)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *RoomMutation) EdgeCleared(name string) bool {
+	switch name {
+	case room.EdgeWorkspace:
+		return m.clearedworkspace
+	case room.EdgeCreator:
+		return m.clearedcreator
+	case room.EdgeRoomMembers:
+		return m.clearedroom_members
+	case room.EdgeMessages:
+		return m.clearedmessages
+	case room.EdgeCallSessions:
+		return m.clearedcall_sessions
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *RoomMutation) ClearEdge(name string) error {
+	switch name {
+	case room.EdgeWorkspace:
+		m.ClearWorkspace()
+		return nil
+	case room.EdgeCreator:
+		m.ClearCreator()
+		return nil
+	}
 	return fmt.Errorf("unknown Room unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *RoomMutation) ResetEdge(name string) error {
+	switch name {
+	case room.EdgeWorkspace:
+		m.ResetWorkspace()
+		return nil
+	case room.EdgeCreator:
+		m.ResetCreator()
+		return nil
+	case room.EdgeRoomMembers:
+		m.ResetRoomMembers()
+		return nil
+	case room.EdgeMessages:
+		m.ResetMessages()
+		return nil
+	case room.EdgeCallSessions:
+		m.ResetCallSessions()
+		return nil
+	}
 	return fmt.Errorf("unknown Room edge %s", name)
 }
 
@@ -4174,11 +5383,13 @@ type RoomMemberMutation struct {
 	op            Op
 	typ           string
 	id            *uuid.UUID
-	room_id       *uuid.UUID
-	user_id       *uuid.UUID
 	role          *string
 	joined_at     *time.Time
 	clearedFields map[string]struct{}
+	room          *uuid.UUID
+	clearedroom   bool
+	user          *uuid.UUID
+	cleareduser   bool
 	done          bool
 	oldValue      func(context.Context) (*RoomMember, error)
 	predicates    []predicate.RoomMember
@@ -4290,12 +5501,12 @@ func (m *RoomMemberMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 
 // SetRoomID sets the "room_id" field.
 func (m *RoomMemberMutation) SetRoomID(u uuid.UUID) {
-	m.room_id = &u
+	m.room = &u
 }
 
 // RoomID returns the value of the "room_id" field in the mutation.
 func (m *RoomMemberMutation) RoomID() (r uuid.UUID, exists bool) {
-	v := m.room_id
+	v := m.room
 	if v == nil {
 		return
 	}
@@ -4321,17 +5532,17 @@ func (m *RoomMemberMutation) OldRoomID(ctx context.Context) (v uuid.UUID, err er
 
 // ResetRoomID resets all changes to the "room_id" field.
 func (m *RoomMemberMutation) ResetRoomID() {
-	m.room_id = nil
+	m.room = nil
 }
 
 // SetUserID sets the "user_id" field.
 func (m *RoomMemberMutation) SetUserID(u uuid.UUID) {
-	m.user_id = &u
+	m.user = &u
 }
 
 // UserID returns the value of the "user_id" field in the mutation.
 func (m *RoomMemberMutation) UserID() (r uuid.UUID, exists bool) {
-	v := m.user_id
+	v := m.user
 	if v == nil {
 		return
 	}
@@ -4357,7 +5568,7 @@ func (m *RoomMemberMutation) OldUserID(ctx context.Context) (v uuid.UUID, err er
 
 // ResetUserID resets all changes to the "user_id" field.
 func (m *RoomMemberMutation) ResetUserID() {
-	m.user_id = nil
+	m.user = nil
 }
 
 // SetRole sets the "role" field.
@@ -4432,6 +5643,60 @@ func (m *RoomMemberMutation) ResetJoinedAt() {
 	m.joined_at = nil
 }
 
+// ClearRoom clears the "room" edge to the Room entity.
+func (m *RoomMemberMutation) ClearRoom() {
+	m.clearedroom = true
+	m.clearedFields[roommember.FieldRoomID] = struct{}{}
+}
+
+// RoomCleared reports if the "room" edge to the Room entity was cleared.
+func (m *RoomMemberMutation) RoomCleared() bool {
+	return m.clearedroom
+}
+
+// RoomIDs returns the "room" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RoomID instead. It exists only for internal usage by the builders.
+func (m *RoomMemberMutation) RoomIDs() (ids []uuid.UUID) {
+	if id := m.room; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRoom resets all changes to the "room" edge.
+func (m *RoomMemberMutation) ResetRoom() {
+	m.room = nil
+	m.clearedroom = false
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *RoomMemberMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[roommember.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *RoomMemberMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *RoomMemberMutation) UserIDs() (ids []uuid.UUID) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *RoomMemberMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
 // Where appends a list predicates to the RoomMemberMutation builder.
 func (m *RoomMemberMutation) Where(ps ...predicate.RoomMember) {
 	m.predicates = append(m.predicates, ps...)
@@ -4467,10 +5732,10 @@ func (m *RoomMemberMutation) Type() string {
 // AddedFields().
 func (m *RoomMemberMutation) Fields() []string {
 	fields := make([]string, 0, 4)
-	if m.room_id != nil {
+	if m.room != nil {
 		fields = append(fields, roommember.FieldRoomID)
 	}
-	if m.user_id != nil {
+	if m.user != nil {
 		fields = append(fields, roommember.FieldUserID)
 	}
 	if m.role != nil {
@@ -4616,19 +5881,35 @@ func (m *RoomMemberMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *RoomMemberMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.room != nil {
+		edges = append(edges, roommember.EdgeRoom)
+	}
+	if m.user != nil {
+		edges = append(edges, roommember.EdgeUser)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *RoomMemberMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case roommember.EdgeRoom:
+		if id := m.room; id != nil {
+			return []ent.Value{*id}
+		}
+	case roommember.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *RoomMemberMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -4640,45 +5921,95 @@ func (m *RoomMemberMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *RoomMemberMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 2)
+	if m.clearedroom {
+		edges = append(edges, roommember.EdgeRoom)
+	}
+	if m.cleareduser {
+		edges = append(edges, roommember.EdgeUser)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *RoomMemberMutation) EdgeCleared(name string) bool {
+	switch name {
+	case roommember.EdgeRoom:
+		return m.clearedroom
+	case roommember.EdgeUser:
+		return m.cleareduser
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *RoomMemberMutation) ClearEdge(name string) error {
+	switch name {
+	case roommember.EdgeRoom:
+		m.ClearRoom()
+		return nil
+	case roommember.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
 	return fmt.Errorf("unknown RoomMember unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *RoomMemberMutation) ResetEdge(name string) error {
+	switch name {
+	case roommember.EdgeRoom:
+		m.ResetRoom()
+		return nil
+	case roommember.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
 	return fmt.Errorf("unknown RoomMember edge %s", name)
 }
 
 // UserMutation represents an operation that mutates the User nodes in the graph.
 type UserMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	workspace_id  *uuid.UUID
-	email         *string
-	password_hash *string
-	display_name  *string
-	avatar_url    *string
-	role          *string
-	created_at    *time.Time
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*User, error)
-	predicates    []predicate.User
+	op                           Op
+	typ                          string
+	id                           *uuid.UUID
+	email                        *string
+	password_hash                *string
+	display_name                 *string
+	avatar_url                   *string
+	role                         *string
+	created_at                   *time.Time
+	clearedFields                map[string]struct{}
+	workspace                    *uuid.UUID
+	clearedworkspace             bool
+	refresh_tokens               map[uuid.UUID]struct{}
+	removedrefresh_tokens        map[uuid.UUID]struct{}
+	clearedrefresh_tokens        bool
+	created_rooms                map[uuid.UUID]struct{}
+	removedcreated_rooms         map[uuid.UUID]struct{}
+	clearedcreated_rooms         bool
+	sent_messages                map[uuid.UUID]struct{}
+	removedsent_messages         map[uuid.UUID]struct{}
+	clearedsent_messages         bool
+	started_call_sessions        map[uuid.UUID]struct{}
+	removedstarted_call_sessions map[uuid.UUID]struct{}
+	clearedstarted_call_sessions bool
+	call_participants            map[uuid.UUID]struct{}
+	removedcall_participants     map[uuid.UUID]struct{}
+	clearedcall_participants     bool
+	started_recordings           map[uuid.UUID]struct{}
+	removedstarted_recordings    map[uuid.UUID]struct{}
+	clearedstarted_recordings    bool
+	room_members                 map[uuid.UUID]struct{}
+	removedroom_members          map[uuid.UUID]struct{}
+	clearedroom_members          bool
+	done                         bool
+	oldValue                     func(context.Context) (*User, error)
+	predicates                   []predicate.User
 }
 
 var _ ent.Mutation = (*UserMutation)(nil)
@@ -4787,12 +6118,12 @@ func (m *UserMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 
 // SetWorkspaceID sets the "workspace_id" field.
 func (m *UserMutation) SetWorkspaceID(u uuid.UUID) {
-	m.workspace_id = &u
+	m.workspace = &u
 }
 
 // WorkspaceID returns the value of the "workspace_id" field in the mutation.
 func (m *UserMutation) WorkspaceID() (r uuid.UUID, exists bool) {
-	v := m.workspace_id
+	v := m.workspace
 	if v == nil {
 		return
 	}
@@ -4818,7 +6149,7 @@ func (m *UserMutation) OldWorkspaceID(ctx context.Context) (v uuid.UUID, err err
 
 // ResetWorkspaceID resets all changes to the "workspace_id" field.
 func (m *UserMutation) ResetWorkspaceID() {
-	m.workspace_id = nil
+	m.workspace = nil
 }
 
 // SetEmail sets the "email" field.
@@ -5050,6 +6381,411 @@ func (m *UserMutation) ResetCreatedAt() {
 	m.created_at = nil
 }
 
+// ClearWorkspace clears the "workspace" edge to the Workspace entity.
+func (m *UserMutation) ClearWorkspace() {
+	m.clearedworkspace = true
+	m.clearedFields[user.FieldWorkspaceID] = struct{}{}
+}
+
+// WorkspaceCleared reports if the "workspace" edge to the Workspace entity was cleared.
+func (m *UserMutation) WorkspaceCleared() bool {
+	return m.clearedworkspace
+}
+
+// WorkspaceIDs returns the "workspace" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// WorkspaceID instead. It exists only for internal usage by the builders.
+func (m *UserMutation) WorkspaceIDs() (ids []uuid.UUID) {
+	if id := m.workspace; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetWorkspace resets all changes to the "workspace" edge.
+func (m *UserMutation) ResetWorkspace() {
+	m.workspace = nil
+	m.clearedworkspace = false
+}
+
+// AddRefreshTokenIDs adds the "refresh_tokens" edge to the RefreshToken entity by ids.
+func (m *UserMutation) AddRefreshTokenIDs(ids ...uuid.UUID) {
+	if m.refresh_tokens == nil {
+		m.refresh_tokens = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.refresh_tokens[ids[i]] = struct{}{}
+	}
+}
+
+// ClearRefreshTokens clears the "refresh_tokens" edge to the RefreshToken entity.
+func (m *UserMutation) ClearRefreshTokens() {
+	m.clearedrefresh_tokens = true
+}
+
+// RefreshTokensCleared reports if the "refresh_tokens" edge to the RefreshToken entity was cleared.
+func (m *UserMutation) RefreshTokensCleared() bool {
+	return m.clearedrefresh_tokens
+}
+
+// RemoveRefreshTokenIDs removes the "refresh_tokens" edge to the RefreshToken entity by IDs.
+func (m *UserMutation) RemoveRefreshTokenIDs(ids ...uuid.UUID) {
+	if m.removedrefresh_tokens == nil {
+		m.removedrefresh_tokens = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.refresh_tokens, ids[i])
+		m.removedrefresh_tokens[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedRefreshTokens returns the removed IDs of the "refresh_tokens" edge to the RefreshToken entity.
+func (m *UserMutation) RemovedRefreshTokensIDs() (ids []uuid.UUID) {
+	for id := range m.removedrefresh_tokens {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// RefreshTokensIDs returns the "refresh_tokens" edge IDs in the mutation.
+func (m *UserMutation) RefreshTokensIDs() (ids []uuid.UUID) {
+	for id := range m.refresh_tokens {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetRefreshTokens resets all changes to the "refresh_tokens" edge.
+func (m *UserMutation) ResetRefreshTokens() {
+	m.refresh_tokens = nil
+	m.clearedrefresh_tokens = false
+	m.removedrefresh_tokens = nil
+}
+
+// AddCreatedRoomIDs adds the "created_rooms" edge to the Room entity by ids.
+func (m *UserMutation) AddCreatedRoomIDs(ids ...uuid.UUID) {
+	if m.created_rooms == nil {
+		m.created_rooms = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.created_rooms[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCreatedRooms clears the "created_rooms" edge to the Room entity.
+func (m *UserMutation) ClearCreatedRooms() {
+	m.clearedcreated_rooms = true
+}
+
+// CreatedRoomsCleared reports if the "created_rooms" edge to the Room entity was cleared.
+func (m *UserMutation) CreatedRoomsCleared() bool {
+	return m.clearedcreated_rooms
+}
+
+// RemoveCreatedRoomIDs removes the "created_rooms" edge to the Room entity by IDs.
+func (m *UserMutation) RemoveCreatedRoomIDs(ids ...uuid.UUID) {
+	if m.removedcreated_rooms == nil {
+		m.removedcreated_rooms = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.created_rooms, ids[i])
+		m.removedcreated_rooms[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCreatedRooms returns the removed IDs of the "created_rooms" edge to the Room entity.
+func (m *UserMutation) RemovedCreatedRoomsIDs() (ids []uuid.UUID) {
+	for id := range m.removedcreated_rooms {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CreatedRoomsIDs returns the "created_rooms" edge IDs in the mutation.
+func (m *UserMutation) CreatedRoomsIDs() (ids []uuid.UUID) {
+	for id := range m.created_rooms {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCreatedRooms resets all changes to the "created_rooms" edge.
+func (m *UserMutation) ResetCreatedRooms() {
+	m.created_rooms = nil
+	m.clearedcreated_rooms = false
+	m.removedcreated_rooms = nil
+}
+
+// AddSentMessageIDs adds the "sent_messages" edge to the Message entity by ids.
+func (m *UserMutation) AddSentMessageIDs(ids ...uuid.UUID) {
+	if m.sent_messages == nil {
+		m.sent_messages = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.sent_messages[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSentMessages clears the "sent_messages" edge to the Message entity.
+func (m *UserMutation) ClearSentMessages() {
+	m.clearedsent_messages = true
+}
+
+// SentMessagesCleared reports if the "sent_messages" edge to the Message entity was cleared.
+func (m *UserMutation) SentMessagesCleared() bool {
+	return m.clearedsent_messages
+}
+
+// RemoveSentMessageIDs removes the "sent_messages" edge to the Message entity by IDs.
+func (m *UserMutation) RemoveSentMessageIDs(ids ...uuid.UUID) {
+	if m.removedsent_messages == nil {
+		m.removedsent_messages = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.sent_messages, ids[i])
+		m.removedsent_messages[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSentMessages returns the removed IDs of the "sent_messages" edge to the Message entity.
+func (m *UserMutation) RemovedSentMessagesIDs() (ids []uuid.UUID) {
+	for id := range m.removedsent_messages {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SentMessagesIDs returns the "sent_messages" edge IDs in the mutation.
+func (m *UserMutation) SentMessagesIDs() (ids []uuid.UUID) {
+	for id := range m.sent_messages {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSentMessages resets all changes to the "sent_messages" edge.
+func (m *UserMutation) ResetSentMessages() {
+	m.sent_messages = nil
+	m.clearedsent_messages = false
+	m.removedsent_messages = nil
+}
+
+// AddStartedCallSessionIDs adds the "started_call_sessions" edge to the CallSession entity by ids.
+func (m *UserMutation) AddStartedCallSessionIDs(ids ...uuid.UUID) {
+	if m.started_call_sessions == nil {
+		m.started_call_sessions = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.started_call_sessions[ids[i]] = struct{}{}
+	}
+}
+
+// ClearStartedCallSessions clears the "started_call_sessions" edge to the CallSession entity.
+func (m *UserMutation) ClearStartedCallSessions() {
+	m.clearedstarted_call_sessions = true
+}
+
+// StartedCallSessionsCleared reports if the "started_call_sessions" edge to the CallSession entity was cleared.
+func (m *UserMutation) StartedCallSessionsCleared() bool {
+	return m.clearedstarted_call_sessions
+}
+
+// RemoveStartedCallSessionIDs removes the "started_call_sessions" edge to the CallSession entity by IDs.
+func (m *UserMutation) RemoveStartedCallSessionIDs(ids ...uuid.UUID) {
+	if m.removedstarted_call_sessions == nil {
+		m.removedstarted_call_sessions = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.started_call_sessions, ids[i])
+		m.removedstarted_call_sessions[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedStartedCallSessions returns the removed IDs of the "started_call_sessions" edge to the CallSession entity.
+func (m *UserMutation) RemovedStartedCallSessionsIDs() (ids []uuid.UUID) {
+	for id := range m.removedstarted_call_sessions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// StartedCallSessionsIDs returns the "started_call_sessions" edge IDs in the mutation.
+func (m *UserMutation) StartedCallSessionsIDs() (ids []uuid.UUID) {
+	for id := range m.started_call_sessions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetStartedCallSessions resets all changes to the "started_call_sessions" edge.
+func (m *UserMutation) ResetStartedCallSessions() {
+	m.started_call_sessions = nil
+	m.clearedstarted_call_sessions = false
+	m.removedstarted_call_sessions = nil
+}
+
+// AddCallParticipantIDs adds the "call_participants" edge to the CallParticipant entity by ids.
+func (m *UserMutation) AddCallParticipantIDs(ids ...uuid.UUID) {
+	if m.call_participants == nil {
+		m.call_participants = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.call_participants[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCallParticipants clears the "call_participants" edge to the CallParticipant entity.
+func (m *UserMutation) ClearCallParticipants() {
+	m.clearedcall_participants = true
+}
+
+// CallParticipantsCleared reports if the "call_participants" edge to the CallParticipant entity was cleared.
+func (m *UserMutation) CallParticipantsCleared() bool {
+	return m.clearedcall_participants
+}
+
+// RemoveCallParticipantIDs removes the "call_participants" edge to the CallParticipant entity by IDs.
+func (m *UserMutation) RemoveCallParticipantIDs(ids ...uuid.UUID) {
+	if m.removedcall_participants == nil {
+		m.removedcall_participants = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.call_participants, ids[i])
+		m.removedcall_participants[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCallParticipants returns the removed IDs of the "call_participants" edge to the CallParticipant entity.
+func (m *UserMutation) RemovedCallParticipantsIDs() (ids []uuid.UUID) {
+	for id := range m.removedcall_participants {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CallParticipantsIDs returns the "call_participants" edge IDs in the mutation.
+func (m *UserMutation) CallParticipantsIDs() (ids []uuid.UUID) {
+	for id := range m.call_participants {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCallParticipants resets all changes to the "call_participants" edge.
+func (m *UserMutation) ResetCallParticipants() {
+	m.call_participants = nil
+	m.clearedcall_participants = false
+	m.removedcall_participants = nil
+}
+
+// AddStartedRecordingIDs adds the "started_recordings" edge to the Recording entity by ids.
+func (m *UserMutation) AddStartedRecordingIDs(ids ...uuid.UUID) {
+	if m.started_recordings == nil {
+		m.started_recordings = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.started_recordings[ids[i]] = struct{}{}
+	}
+}
+
+// ClearStartedRecordings clears the "started_recordings" edge to the Recording entity.
+func (m *UserMutation) ClearStartedRecordings() {
+	m.clearedstarted_recordings = true
+}
+
+// StartedRecordingsCleared reports if the "started_recordings" edge to the Recording entity was cleared.
+func (m *UserMutation) StartedRecordingsCleared() bool {
+	return m.clearedstarted_recordings
+}
+
+// RemoveStartedRecordingIDs removes the "started_recordings" edge to the Recording entity by IDs.
+func (m *UserMutation) RemoveStartedRecordingIDs(ids ...uuid.UUID) {
+	if m.removedstarted_recordings == nil {
+		m.removedstarted_recordings = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.started_recordings, ids[i])
+		m.removedstarted_recordings[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedStartedRecordings returns the removed IDs of the "started_recordings" edge to the Recording entity.
+func (m *UserMutation) RemovedStartedRecordingsIDs() (ids []uuid.UUID) {
+	for id := range m.removedstarted_recordings {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// StartedRecordingsIDs returns the "started_recordings" edge IDs in the mutation.
+func (m *UserMutation) StartedRecordingsIDs() (ids []uuid.UUID) {
+	for id := range m.started_recordings {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetStartedRecordings resets all changes to the "started_recordings" edge.
+func (m *UserMutation) ResetStartedRecordings() {
+	m.started_recordings = nil
+	m.clearedstarted_recordings = false
+	m.removedstarted_recordings = nil
+}
+
+// AddRoomMemberIDs adds the "room_members" edge to the RoomMember entity by ids.
+func (m *UserMutation) AddRoomMemberIDs(ids ...uuid.UUID) {
+	if m.room_members == nil {
+		m.room_members = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.room_members[ids[i]] = struct{}{}
+	}
+}
+
+// ClearRoomMembers clears the "room_members" edge to the RoomMember entity.
+func (m *UserMutation) ClearRoomMembers() {
+	m.clearedroom_members = true
+}
+
+// RoomMembersCleared reports if the "room_members" edge to the RoomMember entity was cleared.
+func (m *UserMutation) RoomMembersCleared() bool {
+	return m.clearedroom_members
+}
+
+// RemoveRoomMemberIDs removes the "room_members" edge to the RoomMember entity by IDs.
+func (m *UserMutation) RemoveRoomMemberIDs(ids ...uuid.UUID) {
+	if m.removedroom_members == nil {
+		m.removedroom_members = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.room_members, ids[i])
+		m.removedroom_members[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedRoomMembers returns the removed IDs of the "room_members" edge to the RoomMember entity.
+func (m *UserMutation) RemovedRoomMembersIDs() (ids []uuid.UUID) {
+	for id := range m.removedroom_members {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// RoomMembersIDs returns the "room_members" edge IDs in the mutation.
+func (m *UserMutation) RoomMembersIDs() (ids []uuid.UUID) {
+	for id := range m.room_members {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetRoomMembers resets all changes to the "room_members" edge.
+func (m *UserMutation) ResetRoomMembers() {
+	m.room_members = nil
+	m.clearedroom_members = false
+	m.removedroom_members = nil
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -5085,7 +6821,7 @@ func (m *UserMutation) Type() string {
 // AddedFields().
 func (m *UserMutation) Fields() []string {
 	fields := make([]string, 0, 7)
-	if m.workspace_id != nil {
+	if m.workspace != nil {
 		fields = append(fields, user.FieldWorkspaceID)
 	}
 	if m.email != nil {
@@ -5294,65 +7030,290 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 8)
+	if m.workspace != nil {
+		edges = append(edges, user.EdgeWorkspace)
+	}
+	if m.refresh_tokens != nil {
+		edges = append(edges, user.EdgeRefreshTokens)
+	}
+	if m.created_rooms != nil {
+		edges = append(edges, user.EdgeCreatedRooms)
+	}
+	if m.sent_messages != nil {
+		edges = append(edges, user.EdgeSentMessages)
+	}
+	if m.started_call_sessions != nil {
+		edges = append(edges, user.EdgeStartedCallSessions)
+	}
+	if m.call_participants != nil {
+		edges = append(edges, user.EdgeCallParticipants)
+	}
+	if m.started_recordings != nil {
+		edges = append(edges, user.EdgeStartedRecordings)
+	}
+	if m.room_members != nil {
+		edges = append(edges, user.EdgeRoomMembers)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *UserMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case user.EdgeWorkspace:
+		if id := m.workspace; id != nil {
+			return []ent.Value{*id}
+		}
+	case user.EdgeRefreshTokens:
+		ids := make([]ent.Value, 0, len(m.refresh_tokens))
+		for id := range m.refresh_tokens {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeCreatedRooms:
+		ids := make([]ent.Value, 0, len(m.created_rooms))
+		for id := range m.created_rooms {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeSentMessages:
+		ids := make([]ent.Value, 0, len(m.sent_messages))
+		for id := range m.sent_messages {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeStartedCallSessions:
+		ids := make([]ent.Value, 0, len(m.started_call_sessions))
+		for id := range m.started_call_sessions {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeCallParticipants:
+		ids := make([]ent.Value, 0, len(m.call_participants))
+		for id := range m.call_participants {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeStartedRecordings:
+		ids := make([]ent.Value, 0, len(m.started_recordings))
+		for id := range m.started_recordings {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeRoomMembers:
+		ids := make([]ent.Value, 0, len(m.room_members))
+		for id := range m.room_members {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 8)
+	if m.removedrefresh_tokens != nil {
+		edges = append(edges, user.EdgeRefreshTokens)
+	}
+	if m.removedcreated_rooms != nil {
+		edges = append(edges, user.EdgeCreatedRooms)
+	}
+	if m.removedsent_messages != nil {
+		edges = append(edges, user.EdgeSentMessages)
+	}
+	if m.removedstarted_call_sessions != nil {
+		edges = append(edges, user.EdgeStartedCallSessions)
+	}
+	if m.removedcall_participants != nil {
+		edges = append(edges, user.EdgeCallParticipants)
+	}
+	if m.removedstarted_recordings != nil {
+		edges = append(edges, user.EdgeStartedRecordings)
+	}
+	if m.removedroom_members != nil {
+		edges = append(edges, user.EdgeRoomMembers)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *UserMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case user.EdgeRefreshTokens:
+		ids := make([]ent.Value, 0, len(m.removedrefresh_tokens))
+		for id := range m.removedrefresh_tokens {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeCreatedRooms:
+		ids := make([]ent.Value, 0, len(m.removedcreated_rooms))
+		for id := range m.removedcreated_rooms {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeSentMessages:
+		ids := make([]ent.Value, 0, len(m.removedsent_messages))
+		for id := range m.removedsent_messages {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeStartedCallSessions:
+		ids := make([]ent.Value, 0, len(m.removedstarted_call_sessions))
+		for id := range m.removedstarted_call_sessions {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeCallParticipants:
+		ids := make([]ent.Value, 0, len(m.removedcall_participants))
+		for id := range m.removedcall_participants {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeStartedRecordings:
+		ids := make([]ent.Value, 0, len(m.removedstarted_recordings))
+		for id := range m.removedstarted_recordings {
+			ids = append(ids, id)
+		}
+		return ids
+	case user.EdgeRoomMembers:
+		ids := make([]ent.Value, 0, len(m.removedroom_members))
+		for id := range m.removedroom_members {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 8)
+	if m.clearedworkspace {
+		edges = append(edges, user.EdgeWorkspace)
+	}
+	if m.clearedrefresh_tokens {
+		edges = append(edges, user.EdgeRefreshTokens)
+	}
+	if m.clearedcreated_rooms {
+		edges = append(edges, user.EdgeCreatedRooms)
+	}
+	if m.clearedsent_messages {
+		edges = append(edges, user.EdgeSentMessages)
+	}
+	if m.clearedstarted_call_sessions {
+		edges = append(edges, user.EdgeStartedCallSessions)
+	}
+	if m.clearedcall_participants {
+		edges = append(edges, user.EdgeCallParticipants)
+	}
+	if m.clearedstarted_recordings {
+		edges = append(edges, user.EdgeStartedRecordings)
+	}
+	if m.clearedroom_members {
+		edges = append(edges, user.EdgeRoomMembers)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *UserMutation) EdgeCleared(name string) bool {
+	switch name {
+	case user.EdgeWorkspace:
+		return m.clearedworkspace
+	case user.EdgeRefreshTokens:
+		return m.clearedrefresh_tokens
+	case user.EdgeCreatedRooms:
+		return m.clearedcreated_rooms
+	case user.EdgeSentMessages:
+		return m.clearedsent_messages
+	case user.EdgeStartedCallSessions:
+		return m.clearedstarted_call_sessions
+	case user.EdgeCallParticipants:
+		return m.clearedcall_participants
+	case user.EdgeStartedRecordings:
+		return m.clearedstarted_recordings
+	case user.EdgeRoomMembers:
+		return m.clearedroom_members
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *UserMutation) ClearEdge(name string) error {
+	switch name {
+	case user.EdgeWorkspace:
+		m.ClearWorkspace()
+		return nil
+	}
 	return fmt.Errorf("unknown User unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *UserMutation) ResetEdge(name string) error {
+	switch name {
+	case user.EdgeWorkspace:
+		m.ResetWorkspace()
+		return nil
+	case user.EdgeRefreshTokens:
+		m.ResetRefreshTokens()
+		return nil
+	case user.EdgeCreatedRooms:
+		m.ResetCreatedRooms()
+		return nil
+	case user.EdgeSentMessages:
+		m.ResetSentMessages()
+		return nil
+	case user.EdgeStartedCallSessions:
+		m.ResetStartedCallSessions()
+		return nil
+	case user.EdgeCallParticipants:
+		m.ResetCallParticipants()
+		return nil
+	case user.EdgeStartedRecordings:
+		m.ResetStartedRecordings()
+		return nil
+	case user.EdgeRoomMembers:
+		m.ResetRoomMembers()
+		return nil
+	}
 	return fmt.Errorf("unknown User edge %s", name)
 }
 
 // WorkspaceMutation represents an operation that mutates the Workspace nodes in the graph.
 type WorkspaceMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	name          *string
-	slug          *string
-	created_at    *time.Time
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Workspace, error)
-	predicates    []predicate.Workspace
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	name                 *string
+	slug                 *string
+	created_at           *time.Time
+	clearedFields        map[string]struct{}
+	users                map[uuid.UUID]struct{}
+	removedusers         map[uuid.UUID]struct{}
+	clearedusers         bool
+	rooms                map[uuid.UUID]struct{}
+	removedrooms         map[uuid.UUID]struct{}
+	clearedrooms         bool
+	messages             map[uuid.UUID]struct{}
+	removedmessages      map[uuid.UUID]struct{}
+	clearedmessages      bool
+	call_sessions        map[uuid.UUID]struct{}
+	removedcall_sessions map[uuid.UUID]struct{}
+	clearedcall_sessions bool
+	recordings           map[uuid.UUID]struct{}
+	removedrecordings    map[uuid.UUID]struct{}
+	clearedrecordings    bool
+	done                 bool
+	oldValue             func(context.Context) (*Workspace, error)
+	predicates           []predicate.Workspace
 }
 
 var _ ent.Mutation = (*WorkspaceMutation)(nil)
@@ -5567,6 +7528,276 @@ func (m *WorkspaceMutation) ResetCreatedAt() {
 	m.created_at = nil
 }
 
+// AddUserIDs adds the "users" edge to the User entity by ids.
+func (m *WorkspaceMutation) AddUserIDs(ids ...uuid.UUID) {
+	if m.users == nil {
+		m.users = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.users[ids[i]] = struct{}{}
+	}
+}
+
+// ClearUsers clears the "users" edge to the User entity.
+func (m *WorkspaceMutation) ClearUsers() {
+	m.clearedusers = true
+}
+
+// UsersCleared reports if the "users" edge to the User entity was cleared.
+func (m *WorkspaceMutation) UsersCleared() bool {
+	return m.clearedusers
+}
+
+// RemoveUserIDs removes the "users" edge to the User entity by IDs.
+func (m *WorkspaceMutation) RemoveUserIDs(ids ...uuid.UUID) {
+	if m.removedusers == nil {
+		m.removedusers = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.users, ids[i])
+		m.removedusers[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedUsers returns the removed IDs of the "users" edge to the User entity.
+func (m *WorkspaceMutation) RemovedUsersIDs() (ids []uuid.UUID) {
+	for id := range m.removedusers {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// UsersIDs returns the "users" edge IDs in the mutation.
+func (m *WorkspaceMutation) UsersIDs() (ids []uuid.UUID) {
+	for id := range m.users {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetUsers resets all changes to the "users" edge.
+func (m *WorkspaceMutation) ResetUsers() {
+	m.users = nil
+	m.clearedusers = false
+	m.removedusers = nil
+}
+
+// AddRoomIDs adds the "rooms" edge to the Room entity by ids.
+func (m *WorkspaceMutation) AddRoomIDs(ids ...uuid.UUID) {
+	if m.rooms == nil {
+		m.rooms = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.rooms[ids[i]] = struct{}{}
+	}
+}
+
+// ClearRooms clears the "rooms" edge to the Room entity.
+func (m *WorkspaceMutation) ClearRooms() {
+	m.clearedrooms = true
+}
+
+// RoomsCleared reports if the "rooms" edge to the Room entity was cleared.
+func (m *WorkspaceMutation) RoomsCleared() bool {
+	return m.clearedrooms
+}
+
+// RemoveRoomIDs removes the "rooms" edge to the Room entity by IDs.
+func (m *WorkspaceMutation) RemoveRoomIDs(ids ...uuid.UUID) {
+	if m.removedrooms == nil {
+		m.removedrooms = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.rooms, ids[i])
+		m.removedrooms[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedRooms returns the removed IDs of the "rooms" edge to the Room entity.
+func (m *WorkspaceMutation) RemovedRoomsIDs() (ids []uuid.UUID) {
+	for id := range m.removedrooms {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// RoomsIDs returns the "rooms" edge IDs in the mutation.
+func (m *WorkspaceMutation) RoomsIDs() (ids []uuid.UUID) {
+	for id := range m.rooms {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetRooms resets all changes to the "rooms" edge.
+func (m *WorkspaceMutation) ResetRooms() {
+	m.rooms = nil
+	m.clearedrooms = false
+	m.removedrooms = nil
+}
+
+// AddMessageIDs adds the "messages" edge to the Message entity by ids.
+func (m *WorkspaceMutation) AddMessageIDs(ids ...uuid.UUID) {
+	if m.messages == nil {
+		m.messages = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.messages[ids[i]] = struct{}{}
+	}
+}
+
+// ClearMessages clears the "messages" edge to the Message entity.
+func (m *WorkspaceMutation) ClearMessages() {
+	m.clearedmessages = true
+}
+
+// MessagesCleared reports if the "messages" edge to the Message entity was cleared.
+func (m *WorkspaceMutation) MessagesCleared() bool {
+	return m.clearedmessages
+}
+
+// RemoveMessageIDs removes the "messages" edge to the Message entity by IDs.
+func (m *WorkspaceMutation) RemoveMessageIDs(ids ...uuid.UUID) {
+	if m.removedmessages == nil {
+		m.removedmessages = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.messages, ids[i])
+		m.removedmessages[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedMessages returns the removed IDs of the "messages" edge to the Message entity.
+func (m *WorkspaceMutation) RemovedMessagesIDs() (ids []uuid.UUID) {
+	for id := range m.removedmessages {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// MessagesIDs returns the "messages" edge IDs in the mutation.
+func (m *WorkspaceMutation) MessagesIDs() (ids []uuid.UUID) {
+	for id := range m.messages {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetMessages resets all changes to the "messages" edge.
+func (m *WorkspaceMutation) ResetMessages() {
+	m.messages = nil
+	m.clearedmessages = false
+	m.removedmessages = nil
+}
+
+// AddCallSessionIDs adds the "call_sessions" edge to the CallSession entity by ids.
+func (m *WorkspaceMutation) AddCallSessionIDs(ids ...uuid.UUID) {
+	if m.call_sessions == nil {
+		m.call_sessions = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.call_sessions[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCallSessions clears the "call_sessions" edge to the CallSession entity.
+func (m *WorkspaceMutation) ClearCallSessions() {
+	m.clearedcall_sessions = true
+}
+
+// CallSessionsCleared reports if the "call_sessions" edge to the CallSession entity was cleared.
+func (m *WorkspaceMutation) CallSessionsCleared() bool {
+	return m.clearedcall_sessions
+}
+
+// RemoveCallSessionIDs removes the "call_sessions" edge to the CallSession entity by IDs.
+func (m *WorkspaceMutation) RemoveCallSessionIDs(ids ...uuid.UUID) {
+	if m.removedcall_sessions == nil {
+		m.removedcall_sessions = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.call_sessions, ids[i])
+		m.removedcall_sessions[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCallSessions returns the removed IDs of the "call_sessions" edge to the CallSession entity.
+func (m *WorkspaceMutation) RemovedCallSessionsIDs() (ids []uuid.UUID) {
+	for id := range m.removedcall_sessions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CallSessionsIDs returns the "call_sessions" edge IDs in the mutation.
+func (m *WorkspaceMutation) CallSessionsIDs() (ids []uuid.UUID) {
+	for id := range m.call_sessions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCallSessions resets all changes to the "call_sessions" edge.
+func (m *WorkspaceMutation) ResetCallSessions() {
+	m.call_sessions = nil
+	m.clearedcall_sessions = false
+	m.removedcall_sessions = nil
+}
+
+// AddRecordingIDs adds the "recordings" edge to the Recording entity by ids.
+func (m *WorkspaceMutation) AddRecordingIDs(ids ...uuid.UUID) {
+	if m.recordings == nil {
+		m.recordings = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.recordings[ids[i]] = struct{}{}
+	}
+}
+
+// ClearRecordings clears the "recordings" edge to the Recording entity.
+func (m *WorkspaceMutation) ClearRecordings() {
+	m.clearedrecordings = true
+}
+
+// RecordingsCleared reports if the "recordings" edge to the Recording entity was cleared.
+func (m *WorkspaceMutation) RecordingsCleared() bool {
+	return m.clearedrecordings
+}
+
+// RemoveRecordingIDs removes the "recordings" edge to the Recording entity by IDs.
+func (m *WorkspaceMutation) RemoveRecordingIDs(ids ...uuid.UUID) {
+	if m.removedrecordings == nil {
+		m.removedrecordings = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.recordings, ids[i])
+		m.removedrecordings[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedRecordings returns the removed IDs of the "recordings" edge to the Recording entity.
+func (m *WorkspaceMutation) RemovedRecordingsIDs() (ids []uuid.UUID) {
+	for id := range m.removedrecordings {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// RecordingsIDs returns the "recordings" edge IDs in the mutation.
+func (m *WorkspaceMutation) RecordingsIDs() (ids []uuid.UUID) {
+	for id := range m.recordings {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetRecordings resets all changes to the "recordings" edge.
+func (m *WorkspaceMutation) ResetRecordings() {
+	m.recordings = nil
+	m.clearedrecordings = false
+	m.removedrecordings = nil
+}
+
 // Where appends a list predicates to the WorkspaceMutation builder.
 func (m *WorkspaceMutation) Where(ps ...predicate.Workspace) {
 	m.predicates = append(m.predicates, ps...)
@@ -5734,48 +7965,188 @@ func (m *WorkspaceMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *WorkspaceMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
+	if m.users != nil {
+		edges = append(edges, workspace.EdgeUsers)
+	}
+	if m.rooms != nil {
+		edges = append(edges, workspace.EdgeRooms)
+	}
+	if m.messages != nil {
+		edges = append(edges, workspace.EdgeMessages)
+	}
+	if m.call_sessions != nil {
+		edges = append(edges, workspace.EdgeCallSessions)
+	}
+	if m.recordings != nil {
+		edges = append(edges, workspace.EdgeRecordings)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *WorkspaceMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case workspace.EdgeUsers:
+		ids := make([]ent.Value, 0, len(m.users))
+		for id := range m.users {
+			ids = append(ids, id)
+		}
+		return ids
+	case workspace.EdgeRooms:
+		ids := make([]ent.Value, 0, len(m.rooms))
+		for id := range m.rooms {
+			ids = append(ids, id)
+		}
+		return ids
+	case workspace.EdgeMessages:
+		ids := make([]ent.Value, 0, len(m.messages))
+		for id := range m.messages {
+			ids = append(ids, id)
+		}
+		return ids
+	case workspace.EdgeCallSessions:
+		ids := make([]ent.Value, 0, len(m.call_sessions))
+		for id := range m.call_sessions {
+			ids = append(ids, id)
+		}
+		return ids
+	case workspace.EdgeRecordings:
+		ids := make([]ent.Value, 0, len(m.recordings))
+		for id := range m.recordings {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *WorkspaceMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
+	if m.removedusers != nil {
+		edges = append(edges, workspace.EdgeUsers)
+	}
+	if m.removedrooms != nil {
+		edges = append(edges, workspace.EdgeRooms)
+	}
+	if m.removedmessages != nil {
+		edges = append(edges, workspace.EdgeMessages)
+	}
+	if m.removedcall_sessions != nil {
+		edges = append(edges, workspace.EdgeCallSessions)
+	}
+	if m.removedrecordings != nil {
+		edges = append(edges, workspace.EdgeRecordings)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *WorkspaceMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case workspace.EdgeUsers:
+		ids := make([]ent.Value, 0, len(m.removedusers))
+		for id := range m.removedusers {
+			ids = append(ids, id)
+		}
+		return ids
+	case workspace.EdgeRooms:
+		ids := make([]ent.Value, 0, len(m.removedrooms))
+		for id := range m.removedrooms {
+			ids = append(ids, id)
+		}
+		return ids
+	case workspace.EdgeMessages:
+		ids := make([]ent.Value, 0, len(m.removedmessages))
+		for id := range m.removedmessages {
+			ids = append(ids, id)
+		}
+		return ids
+	case workspace.EdgeCallSessions:
+		ids := make([]ent.Value, 0, len(m.removedcall_sessions))
+		for id := range m.removedcall_sessions {
+			ids = append(ids, id)
+		}
+		return ids
+	case workspace.EdgeRecordings:
+		ids := make([]ent.Value, 0, len(m.removedrecordings))
+		for id := range m.removedrecordings {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *WorkspaceMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 5)
+	if m.clearedusers {
+		edges = append(edges, workspace.EdgeUsers)
+	}
+	if m.clearedrooms {
+		edges = append(edges, workspace.EdgeRooms)
+	}
+	if m.clearedmessages {
+		edges = append(edges, workspace.EdgeMessages)
+	}
+	if m.clearedcall_sessions {
+		edges = append(edges, workspace.EdgeCallSessions)
+	}
+	if m.clearedrecordings {
+		edges = append(edges, workspace.EdgeRecordings)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *WorkspaceMutation) EdgeCleared(name string) bool {
+	switch name {
+	case workspace.EdgeUsers:
+		return m.clearedusers
+	case workspace.EdgeRooms:
+		return m.clearedrooms
+	case workspace.EdgeMessages:
+		return m.clearedmessages
+	case workspace.EdgeCallSessions:
+		return m.clearedcall_sessions
+	case workspace.EdgeRecordings:
+		return m.clearedrecordings
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *WorkspaceMutation) ClearEdge(name string) error {
+	switch name {
+	}
 	return fmt.Errorf("unknown Workspace unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *WorkspaceMutation) ResetEdge(name string) error {
+	switch name {
+	case workspace.EdgeUsers:
+		m.ResetUsers()
+		return nil
+	case workspace.EdgeRooms:
+		m.ResetRooms()
+		return nil
+	case workspace.EdgeMessages:
+		m.ResetMessages()
+		return nil
+	case workspace.EdgeCallSessions:
+		m.ResetCallSessions()
+		return nil
+	case workspace.EdgeRecordings:
+		m.ResetRecordings()
+		return nil
+	}
 	return fmt.Errorf("unknown Workspace edge %s", name)
 }

@@ -11,6 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/callparticipant"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/callsession"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
 	"github.com/google/uuid"
 )
 
@@ -87,6 +89,16 @@ func (_c *CallParticipantCreate) SetNillableID(v *uuid.UUID) *CallParticipantCre
 	return _c
 }
 
+// SetCallSession sets the "call_session" edge to the CallSession entity.
+func (_c *CallParticipantCreate) SetCallSession(v *CallSession) *CallParticipantCreate {
+	return _c.SetCallSessionID(v.ID)
+}
+
+// SetUser sets the "user" edge to the User entity.
+func (_c *CallParticipantCreate) SetUser(v *User) *CallParticipantCreate {
+	return _c.SetUserID(v.ID)
+}
+
 // Mutation returns the CallParticipantMutation object of the builder.
 func (_c *CallParticipantCreate) Mutation() *CallParticipantMutation {
 	return _c.mutation
@@ -159,6 +171,12 @@ func (_c *CallParticipantCreate) check() error {
 	if _, ok := _c.mutation.JoinedAt(); !ok {
 		return &ValidationError{Name: "joined_at", err: errors.New(`ent: missing required field "CallParticipant.joined_at"`)}
 	}
+	if len(_c.mutation.CallSessionIDs()) == 0 {
+		return &ValidationError{Name: "call_session", err: errors.New(`ent: missing required edge "CallParticipant.call_session"`)}
+	}
+	if len(_c.mutation.UserIDs()) == 0 {
+		return &ValidationError{Name: "user", err: errors.New(`ent: missing required edge "CallParticipant.user"`)}
+	}
 	return nil
 }
 
@@ -194,14 +212,6 @@ func (_c *CallParticipantCreate) createSpec() (*CallParticipant, *sqlgraph.Creat
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.CallSessionID(); ok {
-		_spec.SetField(callparticipant.FieldCallSessionID, field.TypeUUID, value)
-		_node.CallSessionID = value
-	}
-	if value, ok := _c.mutation.UserID(); ok {
-		_spec.SetField(callparticipant.FieldUserID, field.TypeUUID, value)
-		_node.UserID = value
-	}
 	if value, ok := _c.mutation.LivekitIdentity(); ok {
 		_spec.SetField(callparticipant.FieldLivekitIdentity, field.TypeString, value)
 		_node.LivekitIdentity = value
@@ -217,6 +227,40 @@ func (_c *CallParticipantCreate) createSpec() (*CallParticipant, *sqlgraph.Creat
 	if value, ok := _c.mutation.LeftAt(); ok {
 		_spec.SetField(callparticipant.FieldLeftAt, field.TypeTime, value)
 		_node.LeftAt = &value
+	}
+	if nodes := _c.mutation.CallSessionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callparticipant.CallSessionTable,
+			Columns: []string{callparticipant.CallSessionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(callsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CallSessionID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   callparticipant.UserTable,
+			Columns: []string{callparticipant.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.UserID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

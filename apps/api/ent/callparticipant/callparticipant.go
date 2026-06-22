@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -26,8 +27,26 @@ const (
 	FieldJoinedAt = "joined_at"
 	// FieldLeftAt holds the string denoting the left_at field in the database.
 	FieldLeftAt = "left_at"
+	// EdgeCallSession holds the string denoting the call_session edge name in mutations.
+	EdgeCallSession = "call_session"
+	// EdgeUser holds the string denoting the user edge name in mutations.
+	EdgeUser = "user"
 	// Table holds the table name of the callparticipant in the database.
 	Table = "call_participants"
+	// CallSessionTable is the table that holds the call_session relation/edge.
+	CallSessionTable = "call_participants"
+	// CallSessionInverseTable is the table name for the CallSession entity.
+	// It exists in this package in order to avoid circular dependency with the "callsession" package.
+	CallSessionInverseTable = "call_sessions"
+	// CallSessionColumn is the table column denoting the call_session relation/edge.
+	CallSessionColumn = "call_session_id"
+	// UserTable is the table that holds the user relation/edge.
+	UserTable = "call_participants"
+	// UserInverseTable is the table name for the User entity.
+	// It exists in this package in order to avoid circular dependency with the "user" package.
+	UserInverseTable = "users"
+	// UserColumn is the table column denoting the user relation/edge.
+	UserColumn = "user_id"
 )
 
 // Columns holds all SQL columns for callparticipant fields.
@@ -98,4 +117,32 @@ func ByJoinedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByLeftAt orders the results by the left_at field.
 func ByLeftAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLeftAt, opts...).ToFunc()
+}
+
+// ByCallSessionField orders the results by call_session field.
+func ByCallSessionField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCallSessionStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByUserField orders the results by user field.
+func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newUserStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newCallSessionStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CallSessionInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, CallSessionTable, CallSessionColumn),
+	)
+}
+func newUserStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(UserInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
+	)
 }

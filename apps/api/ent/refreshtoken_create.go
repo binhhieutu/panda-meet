@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/refreshtoken"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
 	"github.com/google/uuid"
 )
 
@@ -95,6 +96,30 @@ func (_c *RefreshTokenCreate) SetNillableID(v *uuid.UUID) *RefreshTokenCreate {
 	return _c
 }
 
+// SetUser sets the "user" edge to the User entity.
+func (_c *RefreshTokenCreate) SetUser(v *User) *RefreshTokenCreate {
+	return _c.SetUserID(v.ID)
+}
+
+// SetReplacementTokenID sets the "replacement_token" edge to the RefreshToken entity by ID.
+func (_c *RefreshTokenCreate) SetReplacementTokenID(id uuid.UUID) *RefreshTokenCreate {
+	_c.mutation.SetReplacementTokenID(id)
+	return _c
+}
+
+// SetNillableReplacementTokenID sets the "replacement_token" edge to the RefreshToken entity by ID if the given value is not nil.
+func (_c *RefreshTokenCreate) SetNillableReplacementTokenID(id *uuid.UUID) *RefreshTokenCreate {
+	if id != nil {
+		_c = _c.SetReplacementTokenID(*id)
+	}
+	return _c
+}
+
+// SetReplacementToken sets the "replacement_token" edge to the RefreshToken entity.
+func (_c *RefreshTokenCreate) SetReplacementToken(v *RefreshToken) *RefreshTokenCreate {
+	return _c.SetReplacementTokenID(v.ID)
+}
+
 // Mutation returns the RefreshTokenMutation object of the builder.
 func (_c *RefreshTokenCreate) Mutation() *RefreshTokenMutation {
 	return _c.mutation
@@ -159,6 +184,9 @@ func (_c *RefreshTokenCreate) check() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "RefreshToken.created_at"`)}
 	}
+	if len(_c.mutation.UserIDs()) == 0 {
+		return &ValidationError{Name: "user", err: errors.New(`ent: missing required edge "RefreshToken.user"`)}
+	}
 	return nil
 }
 
@@ -194,10 +222,6 @@ func (_c *RefreshTokenCreate) createSpec() (*RefreshToken, *sqlgraph.CreateSpec)
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.UserID(); ok {
-		_spec.SetField(refreshtoken.FieldUserID, field.TypeUUID, value)
-		_node.UserID = value
-	}
 	if value, ok := _c.mutation.TokenHash(); ok {
 		_spec.SetField(refreshtoken.FieldTokenHash, field.TypeString, value)
 		_node.TokenHash = value
@@ -210,13 +234,43 @@ func (_c *RefreshTokenCreate) createSpec() (*RefreshToken, *sqlgraph.CreateSpec)
 		_spec.SetField(refreshtoken.FieldRevokedAt, field.TypeTime, value)
 		_node.RevokedAt = &value
 	}
-	if value, ok := _c.mutation.ReplacedByTokenID(); ok {
-		_spec.SetField(refreshtoken.FieldReplacedByTokenID, field.TypeUUID, value)
-		_node.ReplacedByTokenID = &value
-	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(refreshtoken.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
+	}
+	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   refreshtoken.UserTable,
+			Columns: []string{refreshtoken.UserColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.UserID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReplacementTokenIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   refreshtoken.ReplacementTokenTable,
+			Columns: []string{refreshtoken.ReplacementTokenColumn},
+			Bidi:    true,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(refreshtoken.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ReplacedByTokenID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

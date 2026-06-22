@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"entgo.io/ent"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 )
@@ -24,5 +25,25 @@ func (Recording) Fields() []ent.Field {
 		field.Time("started_at").Default(time.Now).Immutable(),
 		field.Time("ended_at").Optional().Nillable(),
 		field.Int("duration_seconds").Optional().Nillable(),
+	}
+}
+
+func (Recording) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.From("workspace", Workspace.Type).
+			Ref("recordings").
+			Field("workspace_id").
+			Unique().
+			Required(),
+		edge.From("call_session", CallSession.Type).
+			Ref("recordings").
+			Field("call_session_id").
+			Unique().
+			Required(),
+		edge.From("starter", User.Type).
+			Ref("started_recordings").
+			Field("started_by").
+			Unique().
+			Required(),
 	}
 }

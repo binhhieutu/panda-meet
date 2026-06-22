@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
 	"github.com/google/uuid"
 )
@@ -120,26 +121,6 @@ func WorkspaceIDNotIn(vs ...uuid.UUID) predicate.Recording {
 	return predicate.Recording(sql.FieldNotIn(FieldWorkspaceID, vs...))
 }
 
-// WorkspaceIDGT applies the GT predicate on the "workspace_id" field.
-func WorkspaceIDGT(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldGT(FieldWorkspaceID, v))
-}
-
-// WorkspaceIDGTE applies the GTE predicate on the "workspace_id" field.
-func WorkspaceIDGTE(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldGTE(FieldWorkspaceID, v))
-}
-
-// WorkspaceIDLT applies the LT predicate on the "workspace_id" field.
-func WorkspaceIDLT(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldLT(FieldWorkspaceID, v))
-}
-
-// WorkspaceIDLTE applies the LTE predicate on the "workspace_id" field.
-func WorkspaceIDLTE(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldLTE(FieldWorkspaceID, v))
-}
-
 // CallSessionIDEQ applies the EQ predicate on the "call_session_id" field.
 func CallSessionIDEQ(v uuid.UUID) predicate.Recording {
 	return predicate.Recording(sql.FieldEQ(FieldCallSessionID, v))
@@ -158,26 +139,6 @@ func CallSessionIDIn(vs ...uuid.UUID) predicate.Recording {
 // CallSessionIDNotIn applies the NotIn predicate on the "call_session_id" field.
 func CallSessionIDNotIn(vs ...uuid.UUID) predicate.Recording {
 	return predicate.Recording(sql.FieldNotIn(FieldCallSessionID, vs...))
-}
-
-// CallSessionIDGT applies the GT predicate on the "call_session_id" field.
-func CallSessionIDGT(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldGT(FieldCallSessionID, v))
-}
-
-// CallSessionIDGTE applies the GTE predicate on the "call_session_id" field.
-func CallSessionIDGTE(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldGTE(FieldCallSessionID, v))
-}
-
-// CallSessionIDLT applies the LT predicate on the "call_session_id" field.
-func CallSessionIDLT(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldLT(FieldCallSessionID, v))
-}
-
-// CallSessionIDLTE applies the LTE predicate on the "call_session_id" field.
-func CallSessionIDLTE(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldLTE(FieldCallSessionID, v))
 }
 
 // EgressIDEQ applies the EQ predicate on the "egress_id" field.
@@ -415,26 +376,6 @@ func StartedByNotIn(vs ...uuid.UUID) predicate.Recording {
 	return predicate.Recording(sql.FieldNotIn(FieldStartedBy, vs...))
 }
 
-// StartedByGT applies the GT predicate on the "started_by" field.
-func StartedByGT(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldGT(FieldStartedBy, v))
-}
-
-// StartedByGTE applies the GTE predicate on the "started_by" field.
-func StartedByGTE(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldGTE(FieldStartedBy, v))
-}
-
-// StartedByLT applies the LT predicate on the "started_by" field.
-func StartedByLT(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldLT(FieldStartedBy, v))
-}
-
-// StartedByLTE applies the LTE predicate on the "started_by" field.
-func StartedByLTE(v uuid.UUID) predicate.Recording {
-	return predicate.Recording(sql.FieldLTE(FieldStartedBy, v))
-}
-
 // StartedAtEQ applies the EQ predicate on the "started_at" field.
 func StartedAtEQ(v time.Time) predicate.Recording {
 	return predicate.Recording(sql.FieldEQ(FieldStartedAt, v))
@@ -573,6 +514,75 @@ func DurationSecondsIsNil() predicate.Recording {
 // DurationSecondsNotNil applies the NotNil predicate on the "duration_seconds" field.
 func DurationSecondsNotNil() predicate.Recording {
 	return predicate.Recording(sql.FieldNotNull(FieldDurationSeconds))
+}
+
+// HasWorkspace applies the HasEdge predicate on the "workspace" edge.
+func HasWorkspace() predicate.Recording {
+	return predicate.Recording(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, WorkspaceTable, WorkspaceColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasWorkspaceWith applies the HasEdge predicate on the "workspace" edge with a given conditions (other predicates).
+func HasWorkspaceWith(preds ...predicate.Workspace) predicate.Recording {
+	return predicate.Recording(func(s *sql.Selector) {
+		step := newWorkspaceStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCallSession applies the HasEdge predicate on the "call_session" edge.
+func HasCallSession() predicate.Recording {
+	return predicate.Recording(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, CallSessionTable, CallSessionColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCallSessionWith applies the HasEdge predicate on the "call_session" edge with a given conditions (other predicates).
+func HasCallSessionWith(preds ...predicate.CallSession) predicate.Recording {
+	return predicate.Recording(func(s *sql.Selector) {
+		step := newCallSessionStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasStarter applies the HasEdge predicate on the "starter" edge.
+func HasStarter() predicate.Recording {
+	return predicate.Recording(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, StarterTable, StarterColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasStarterWith applies the HasEdge predicate on the "starter" edge with a given conditions (other predicates).
+func HasStarterWith(preds ...predicate.User) predicate.Recording {
+	return predicate.Recording(func(s *sql.Selector) {
+		step := newStarterStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

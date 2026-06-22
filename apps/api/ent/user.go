@@ -10,6 +10,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/user"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/workspace"
 	"github.com/google/uuid"
 )
 
@@ -31,8 +32,108 @@ type User struct {
 	// Role holds the value of the "role" field.
 	Role string `json:"role,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
-	CreatedAt    time.Time `json:"created_at,omitempty"`
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the UserQuery when eager-loading is set.
+	Edges        UserEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// UserEdges holds the relations/edges for other nodes in the graph.
+type UserEdges struct {
+	// Workspace holds the value of the workspace edge.
+	Workspace *Workspace `json:"workspace,omitempty"`
+	// RefreshTokens holds the value of the refresh_tokens edge.
+	RefreshTokens []*RefreshToken `json:"refresh_tokens,omitempty"`
+	// CreatedRooms holds the value of the created_rooms edge.
+	CreatedRooms []*Room `json:"created_rooms,omitempty"`
+	// SentMessages holds the value of the sent_messages edge.
+	SentMessages []*Message `json:"sent_messages,omitempty"`
+	// StartedCallSessions holds the value of the started_call_sessions edge.
+	StartedCallSessions []*CallSession `json:"started_call_sessions,omitempty"`
+	// CallParticipants holds the value of the call_participants edge.
+	CallParticipants []*CallParticipant `json:"call_participants,omitempty"`
+	// StartedRecordings holds the value of the started_recordings edge.
+	StartedRecordings []*Recording `json:"started_recordings,omitempty"`
+	// RoomMembers holds the value of the room_members edge.
+	RoomMembers []*RoomMember `json:"room_members,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [8]bool
+}
+
+// WorkspaceOrErr returns the Workspace value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e UserEdges) WorkspaceOrErr() (*Workspace, error) {
+	if e.Workspace != nil {
+		return e.Workspace, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: workspace.Label}
+	}
+	return nil, &NotLoadedError{edge: "workspace"}
+}
+
+// RefreshTokensOrErr returns the RefreshTokens value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) RefreshTokensOrErr() ([]*RefreshToken, error) {
+	if e.loadedTypes[1] {
+		return e.RefreshTokens, nil
+	}
+	return nil, &NotLoadedError{edge: "refresh_tokens"}
+}
+
+// CreatedRoomsOrErr returns the CreatedRooms value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) CreatedRoomsOrErr() ([]*Room, error) {
+	if e.loadedTypes[2] {
+		return e.CreatedRooms, nil
+	}
+	return nil, &NotLoadedError{edge: "created_rooms"}
+}
+
+// SentMessagesOrErr returns the SentMessages value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) SentMessagesOrErr() ([]*Message, error) {
+	if e.loadedTypes[3] {
+		return e.SentMessages, nil
+	}
+	return nil, &NotLoadedError{edge: "sent_messages"}
+}
+
+// StartedCallSessionsOrErr returns the StartedCallSessions value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) StartedCallSessionsOrErr() ([]*CallSession, error) {
+	if e.loadedTypes[4] {
+		return e.StartedCallSessions, nil
+	}
+	return nil, &NotLoadedError{edge: "started_call_sessions"}
+}
+
+// CallParticipantsOrErr returns the CallParticipants value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) CallParticipantsOrErr() ([]*CallParticipant, error) {
+	if e.loadedTypes[5] {
+		return e.CallParticipants, nil
+	}
+	return nil, &NotLoadedError{edge: "call_participants"}
+}
+
+// StartedRecordingsOrErr returns the StartedRecordings value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) StartedRecordingsOrErr() ([]*Recording, error) {
+	if e.loadedTypes[6] {
+		return e.StartedRecordings, nil
+	}
+	return nil, &NotLoadedError{edge: "started_recordings"}
+}
+
+// RoomMembersOrErr returns the RoomMembers value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) RoomMembersOrErr() ([]*RoomMember, error) {
+	if e.loadedTypes[7] {
+		return e.RoomMembers, nil
+	}
+	return nil, &NotLoadedError{edge: "room_members"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -121,6 +222,46 @@ func (_m *User) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *User) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryWorkspace queries the "workspace" edge of the User entity.
+func (_m *User) QueryWorkspace() *WorkspaceQuery {
+	return NewUserClient(_m.config).QueryWorkspace(_m)
+}
+
+// QueryRefreshTokens queries the "refresh_tokens" edge of the User entity.
+func (_m *User) QueryRefreshTokens() *RefreshTokenQuery {
+	return NewUserClient(_m.config).QueryRefreshTokens(_m)
+}
+
+// QueryCreatedRooms queries the "created_rooms" edge of the User entity.
+func (_m *User) QueryCreatedRooms() *RoomQuery {
+	return NewUserClient(_m.config).QueryCreatedRooms(_m)
+}
+
+// QuerySentMessages queries the "sent_messages" edge of the User entity.
+func (_m *User) QuerySentMessages() *MessageQuery {
+	return NewUserClient(_m.config).QuerySentMessages(_m)
+}
+
+// QueryStartedCallSessions queries the "started_call_sessions" edge of the User entity.
+func (_m *User) QueryStartedCallSessions() *CallSessionQuery {
+	return NewUserClient(_m.config).QueryStartedCallSessions(_m)
+}
+
+// QueryCallParticipants queries the "call_participants" edge of the User entity.
+func (_m *User) QueryCallParticipants() *CallParticipantQuery {
+	return NewUserClient(_m.config).QueryCallParticipants(_m)
+}
+
+// QueryStartedRecordings queries the "started_recordings" edge of the User entity.
+func (_m *User) QueryStartedRecordings() *RecordingQuery {
+	return NewUserClient(_m.config).QueryStartedRecordings(_m)
+}
+
+// QueryRoomMembers queries the "room_members" edge of the User entity.
+func (_m *User) QueryRoomMembers() *RoomMemberQuery {
+	return NewUserClient(_m.config).QueryRoomMembers(_m)
 }
 
 // Update returns a builder for updating this User.
