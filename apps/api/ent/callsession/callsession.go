@@ -3,6 +3,7 @@
 package callsession
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -106,15 +107,57 @@ func ValidColumn(column string) bool {
 var (
 	// LivekitRoomNameValidator is a validator for the "livekit_room_name" field. It is called by the builders before save.
 	LivekitRoomNameValidator func(string) error
-	// TypeValidator is a validator for the "type" field. It is called by the builders before save.
-	TypeValidator func(string) error
-	// StatusValidator is a validator for the "status" field. It is called by the builders before save.
-	StatusValidator func(string) error
 	// DefaultStartedAt holds the default value on creation for the "started_at" field.
 	DefaultStartedAt func() time.Time
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
+
+// Type defines the type for the "type" enum field.
+type Type string
+
+// Type values.
+const (
+	TypeDirect Type = "direct"
+	TypeGroup  Type = "group"
+)
+
+func (_type Type) String() string {
+	return string(_type)
+}
+
+// TypeValidator is a validator for the "type" field enum values. It is called by the builders before save.
+func TypeValidator(_type Type) error {
+	switch _type {
+	case TypeDirect, TypeGroup:
+		return nil
+	default:
+		return fmt.Errorf("callsession: invalid enum value for type field: %q", _type)
+	}
+}
+
+// Status defines the type for the "status" enum field.
+type Status string
+
+// Status values.
+const (
+	StatusActive Status = "active"
+	StatusEnded  Status = "ended"
+)
+
+func (s Status) String() string {
+	return string(s)
+}
+
+// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
+func StatusValidator(s Status) error {
+	switch s {
+	case StatusActive, StatusEnded:
+		return nil
+	default:
+		return fmt.Errorf("callsession: invalid enum value for status field: %q", s)
+	}
+}
 
 // OrderOption defines the ordering options for the CallSession queries.
 type OrderOption func(*sql.Selector)

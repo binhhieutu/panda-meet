@@ -51,7 +51,7 @@ type CallParticipantMutation struct {
 	typ                 string
 	id                  *uuid.UUID
 	livekit_identity    *string
-	status              *string
+	status              *callparticipant.Status
 	joined_at           *time.Time
 	left_at             *time.Time
 	clearedFields       map[string]struct{}
@@ -277,12 +277,12 @@ func (m *CallParticipantMutation) ResetLivekitIdentity() {
 }
 
 // SetStatus sets the "status" field.
-func (m *CallParticipantMutation) SetStatus(s string) {
-	m.status = &s
+func (m *CallParticipantMutation) SetStatus(c callparticipant.Status) {
+	m.status = &c
 }
 
 // Status returns the value of the "status" field in the mutation.
-func (m *CallParticipantMutation) Status() (r string, exists bool) {
+func (m *CallParticipantMutation) Status() (r callparticipant.Status, exists bool) {
 	v := m.status
 	if v == nil {
 		return
@@ -293,7 +293,7 @@ func (m *CallParticipantMutation) Status() (r string, exists bool) {
 // OldStatus returns the old "status" field's value of the CallParticipant entity.
 // If the CallParticipant object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *CallParticipantMutation) OldStatus(ctx context.Context) (v string, err error) {
+func (m *CallParticipantMutation) OldStatus(ctx context.Context) (v callparticipant.Status, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
 	}
@@ -576,7 +576,7 @@ func (m *CallParticipantMutation) SetField(name string, value ent.Value) error {
 		m.SetLivekitIdentity(v)
 		return nil
 	case callparticipant.FieldStatus:
-		v, ok := value.(string)
+		v, ok := value.(callparticipant.Status)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -775,8 +775,8 @@ type CallSessionMutation struct {
 	typ                 string
 	id                  *uuid.UUID
 	livekit_room_name   *string
-	_type               *string
-	status              *string
+	_type               *callsession.Type
+	status              *callsession.Status
 	started_at          *time.Time
 	ended_at            *time.Time
 	clearedFields       map[string]struct{}
@@ -1010,12 +1010,12 @@ func (m *CallSessionMutation) ResetLivekitRoomName() {
 }
 
 // SetType sets the "type" field.
-func (m *CallSessionMutation) SetType(s string) {
-	m._type = &s
+func (m *CallSessionMutation) SetType(c callsession.Type) {
+	m._type = &c
 }
 
 // GetType returns the value of the "type" field in the mutation.
-func (m *CallSessionMutation) GetType() (r string, exists bool) {
+func (m *CallSessionMutation) GetType() (r callsession.Type, exists bool) {
 	v := m._type
 	if v == nil {
 		return
@@ -1026,7 +1026,7 @@ func (m *CallSessionMutation) GetType() (r string, exists bool) {
 // OldType returns the old "type" field's value of the CallSession entity.
 // If the CallSession object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *CallSessionMutation) OldType(ctx context.Context) (v string, err error) {
+func (m *CallSessionMutation) OldType(ctx context.Context) (v callsession.Type, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldType is only allowed on UpdateOne operations")
 	}
@@ -1046,12 +1046,12 @@ func (m *CallSessionMutation) ResetType() {
 }
 
 // SetStatus sets the "status" field.
-func (m *CallSessionMutation) SetStatus(s string) {
-	m.status = &s
+func (m *CallSessionMutation) SetStatus(c callsession.Status) {
+	m.status = &c
 }
 
 // Status returns the value of the "status" field in the mutation.
-func (m *CallSessionMutation) Status() (r string, exists bool) {
+func (m *CallSessionMutation) Status() (r callsession.Status, exists bool) {
 	v := m.status
 	if v == nil {
 		return
@@ -1062,7 +1062,7 @@ func (m *CallSessionMutation) Status() (r string, exists bool) {
 // OldStatus returns the old "status" field's value of the CallSession entity.
 // If the CallSession object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *CallSessionMutation) OldStatus(ctx context.Context) (v string, err error) {
+func (m *CallSessionMutation) OldStatus(ctx context.Context) (v callsession.Status, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
 	}
@@ -1543,14 +1543,14 @@ func (m *CallSessionMutation) SetField(name string, value ent.Value) error {
 		m.SetLivekitRoomName(v)
 		return nil
 	case callsession.FieldType:
-		v, ok := value.(string)
+		v, ok := value.(callsession.Type)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetType(v)
 		return nil
 	case callsession.FieldStatus:
-		v, ok := value.(string)
+		v, ok := value.(callsession.Status)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -2677,7 +2677,7 @@ type RecordingMutation struct {
 	typ                 string
 	id                  *uuid.UUID
 	egress_id           *string
-	status              *string
+	status              *recording.Status
 	object_key          *string
 	started_at          *time.Time
 	ended_at            *time.Time
@@ -2921,12 +2921,12 @@ func (m *RecordingMutation) ResetEgressID() {
 }
 
 // SetStatus sets the "status" field.
-func (m *RecordingMutation) SetStatus(s string) {
-	m.status = &s
+func (m *RecordingMutation) SetStatus(r recording.Status) {
+	m.status = &r
 }
 
 // Status returns the value of the "status" field in the mutation.
-func (m *RecordingMutation) Status() (r string, exists bool) {
+func (m *RecordingMutation) Status() (r recording.Status, exists bool) {
 	v := m.status
 	if v == nil {
 		return
@@ -2937,7 +2937,7 @@ func (m *RecordingMutation) Status() (r string, exists bool) {
 // OldStatus returns the old "status" field's value of the Recording entity.
 // If the Recording object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *RecordingMutation) OldStatus(ctx context.Context) (v string, err error) {
+func (m *RecordingMutation) OldStatus(ctx context.Context) (v recording.Status, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
 	}
@@ -3436,7 +3436,7 @@ func (m *RecordingMutation) SetField(name string, value ent.Value) error {
 		m.SetEgressID(v)
 		return nil
 	case recording.FieldStatus:
-		v, ok := value.(string)
+		v, ok := value.(recording.Status)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -4472,7 +4472,7 @@ type RoomMutation struct {
 	typ                  string
 	id                   *uuid.UUID
 	name                 *string
-	_type                *string
+	_type                *room.Type
 	created_at           *time.Time
 	clearedFields        map[string]struct{}
 	workspace            *uuid.UUID
@@ -4670,12 +4670,12 @@ func (m *RoomMutation) ResetName() {
 }
 
 // SetType sets the "type" field.
-func (m *RoomMutation) SetType(s string) {
-	m._type = &s
+func (m *RoomMutation) SetType(r room.Type) {
+	m._type = &r
 }
 
 // GetType returns the value of the "type" field in the mutation.
-func (m *RoomMutation) GetType() (r string, exists bool) {
+func (m *RoomMutation) GetType() (r room.Type, exists bool) {
 	v := m._type
 	if v == nil {
 		return
@@ -4686,7 +4686,7 @@ func (m *RoomMutation) GetType() (r string, exists bool) {
 // OldType returns the old "type" field's value of the Room entity.
 // If the Room object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *RoomMutation) OldType(ctx context.Context) (v string, err error) {
+func (m *RoomMutation) OldType(ctx context.Context) (v room.Type, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldType is only allowed on UpdateOne operations")
 	}
@@ -5117,7 +5117,7 @@ func (m *RoomMutation) SetField(name string, value ent.Value) error {
 		m.SetName(v)
 		return nil
 	case room.FieldType:
-		v, ok := value.(string)
+		v, ok := value.(room.Type)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -5383,7 +5383,7 @@ type RoomMemberMutation struct {
 	op            Op
 	typ           string
 	id            *uuid.UUID
-	role          *string
+	role          *roommember.Role
 	joined_at     *time.Time
 	clearedFields map[string]struct{}
 	room          *uuid.UUID
@@ -5572,12 +5572,12 @@ func (m *RoomMemberMutation) ResetUserID() {
 }
 
 // SetRole sets the "role" field.
-func (m *RoomMemberMutation) SetRole(s string) {
-	m.role = &s
+func (m *RoomMemberMutation) SetRole(r roommember.Role) {
+	m.role = &r
 }
 
 // Role returns the value of the "role" field in the mutation.
-func (m *RoomMemberMutation) Role() (r string, exists bool) {
+func (m *RoomMemberMutation) Role() (r roommember.Role, exists bool) {
 	v := m.role
 	if v == nil {
 		return
@@ -5588,7 +5588,7 @@ func (m *RoomMemberMutation) Role() (r string, exists bool) {
 // OldRole returns the old "role" field's value of the RoomMember entity.
 // If the RoomMember object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *RoomMemberMutation) OldRole(ctx context.Context) (v string, err error) {
+func (m *RoomMemberMutation) OldRole(ctx context.Context) (v roommember.Role, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldRole is only allowed on UpdateOne operations")
 	}
@@ -5801,7 +5801,7 @@ func (m *RoomMemberMutation) SetField(name string, value ent.Value) error {
 		m.SetUserID(v)
 		return nil
 	case roommember.FieldRole:
-		v, ok := value.(string)
+		v, ok := value.(roommember.Role)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -5981,7 +5981,7 @@ type UserMutation struct {
 	password_hash                *string
 	display_name                 *string
 	avatar_url                   *string
-	role                         *string
+	role                         *user.Role
 	created_at                   *time.Time
 	clearedFields                map[string]struct{}
 	workspace                    *uuid.UUID
@@ -6310,12 +6310,12 @@ func (m *UserMutation) ResetAvatarURL() {
 }
 
 // SetRole sets the "role" field.
-func (m *UserMutation) SetRole(s string) {
-	m.role = &s
+func (m *UserMutation) SetRole(u user.Role) {
+	m.role = &u
 }
 
 // Role returns the value of the "role" field in the mutation.
-func (m *UserMutation) Role() (r string, exists bool) {
+func (m *UserMutation) Role() (r user.Role, exists bool) {
 	v := m.role
 	if v == nil {
 		return
@@ -6326,7 +6326,7 @@ func (m *UserMutation) Role() (r string, exists bool) {
 // OldRole returns the old "role" field's value of the User entity.
 // If the User object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserMutation) OldRole(ctx context.Context) (v string, err error) {
+func (m *UserMutation) OldRole(ctx context.Context) (v user.Role, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldRole is only allowed on UpdateOne operations")
 	}
@@ -6932,7 +6932,7 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 		m.SetAvatarURL(v)
 		return nil
 	case user.FieldRole:
-		v, ok := value.(string)
+		v, ok := value.(user.Role)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}

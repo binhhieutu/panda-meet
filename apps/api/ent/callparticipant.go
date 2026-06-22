@@ -27,7 +27,7 @@ type CallParticipant struct {
 	// LivekitIdentity holds the value of the "livekit_identity" field.
 	LivekitIdentity string `json:"livekit_identity,omitempty"`
 	// Status holds the value of the "status" field.
-	Status string `json:"status,omitempty"`
+	Status callparticipant.Status `json:"status,omitempty"`
 	// JoinedAt holds the value of the "joined_at" field.
 	JoinedAt time.Time `json:"joined_at,omitempty"`
 	// LeftAt holds the value of the "left_at" field.
@@ -125,7 +125,7 @@ func (_m *CallParticipant) assignValues(columns []string, values []any) error {
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
-				_m.Status = value.String
+				_m.Status = callparticipant.Status(value.String)
 			}
 		case callparticipant.FieldJoinedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -196,7 +196,7 @@ func (_m *CallParticipant) String() string {
 	builder.WriteString(_m.LivekitIdentity)
 	builder.WriteString(", ")
 	builder.WriteString("status=")
-	builder.WriteString(_m.Status)
+	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
 	builder.WriteString("joined_at=")
 	builder.WriteString(_m.JoinedAt.Format(time.ANSIC))

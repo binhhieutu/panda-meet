@@ -74,13 +74,13 @@ func (_u *CallParticipantUpdate) SetNillableLivekitIdentity(v *string) *CallPart
 }
 
 // SetStatus sets the "status" field.
-func (_u *CallParticipantUpdate) SetStatus(v string) *CallParticipantUpdate {
+func (_u *CallParticipantUpdate) SetStatus(v callparticipant.Status) *CallParticipantUpdate {
 	_u.mutation.SetStatus(v)
 	return _u
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *CallParticipantUpdate) SetNillableStatus(v *string) *CallParticipantUpdate {
+func (_u *CallParticipantUpdate) SetNillableStatus(v *callparticipant.Status) *CallParticipantUpdate {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
@@ -198,7 +198,7 @@ func (_u *CallParticipantUpdate) sqlSave(ctx context.Context) (_node int, err er
 		_spec.SetField(callparticipant.FieldLivekitIdentity, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(callparticipant.FieldStatus, field.TypeString, value)
+		_spec.SetField(callparticipant.FieldStatus, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.LeftAt(); ok {
 		_spec.SetField(callparticipant.FieldLeftAt, field.TypeTime, value)
@@ -327,13 +327,13 @@ func (_u *CallParticipantUpdateOne) SetNillableLivekitIdentity(v *string) *CallP
 }
 
 // SetStatus sets the "status" field.
-func (_u *CallParticipantUpdateOne) SetStatus(v string) *CallParticipantUpdateOne {
+func (_u *CallParticipantUpdateOne) SetStatus(v callparticipant.Status) *CallParticipantUpdateOne {
 	_u.mutation.SetStatus(v)
 	return _u
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *CallParticipantUpdateOne) SetNillableStatus(v *string) *CallParticipantUpdateOne {
+func (_u *CallParticipantUpdateOne) SetNillableStatus(v *callparticipant.Status) *CallParticipantUpdateOne {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
@@ -481,7 +481,7 @@ func (_u *CallParticipantUpdateOne) sqlSave(ctx context.Context) (_node *CallPar
 		_spec.SetField(callparticipant.FieldLivekitIdentity, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(callparticipant.FieldStatus, field.TypeString, value)
+		_spec.SetField(callparticipant.FieldStatus, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.LeftAt(); ok {
 		_spec.SetField(callparticipant.FieldLeftAt, field.TypeTime, value)

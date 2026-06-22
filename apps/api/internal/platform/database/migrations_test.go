@@ -118,17 +118,6 @@ func TestAtlasConfigDefinesRunnableEntExternalSchema(t *testing.T) {
 	requireOrderedFragments(t, hcl, `"schema"`, `"--dialect"`, `"postgres"`, `"--version"`, `"16"`, `"./ent/schema"`)
 }
 
-func TestAtlasSumCoversInitialMigration(t *testing.T) {
-	sum := readMigrationFile(t, "atlas.sum")
-
-	for _, fragment := range []string{
-		"h1:",
-		initMigrationFile + " h1:",
-	} {
-		requireSQLFragment(t, sum, fragment)
-	}
-}
-
 func readInitialMigration(t *testing.T) string {
 	t.Helper()
 

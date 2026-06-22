@@ -81,13 +81,13 @@ func (_u *RecordingUpdate) ClearEgressID() *RecordingUpdate {
 }
 
 // SetStatus sets the "status" field.
-func (_u *RecordingUpdate) SetStatus(v string) *RecordingUpdate {
+func (_u *RecordingUpdate) SetStatus(v recording.Status) *RecordingUpdate {
 	_u.mutation.SetStatus(v)
 	return _u
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *RecordingUpdate) SetNillableStatus(v *string) *RecordingUpdate {
+func (_u *RecordingUpdate) SetNillableStatus(v *recording.Status) *RecordingUpdate {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
@@ -284,7 +284,7 @@ func (_u *RecordingUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.ClearField(recording.FieldEgressID, field.TypeString)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(recording.FieldStatus, field.TypeString, value)
+		_spec.SetField(recording.FieldStatus, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.ObjectKey(); ok {
 		_spec.SetField(recording.FieldObjectKey, field.TypeString, value)
@@ -463,13 +463,13 @@ func (_u *RecordingUpdateOne) ClearEgressID() *RecordingUpdateOne {
 }
 
 // SetStatus sets the "status" field.
-func (_u *RecordingUpdateOne) SetStatus(v string) *RecordingUpdateOne {
+func (_u *RecordingUpdateOne) SetStatus(v recording.Status) *RecordingUpdateOne {
 	_u.mutation.SetStatus(v)
 	return _u
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *RecordingUpdateOne) SetNillableStatus(v *string) *RecordingUpdateOne {
+func (_u *RecordingUpdateOne) SetNillableStatus(v *recording.Status) *RecordingUpdateOne {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
@@ -696,7 +696,7 @@ func (_u *RecordingUpdateOne) sqlSave(ctx context.Context) (_node *Recording, er
 		_spec.ClearField(recording.FieldEgressID, field.TypeString)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(recording.FieldStatus, field.TypeString, value)
+		_spec.SetField(recording.FieldStatus, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.ObjectKey(); ok {
 		_spec.SetField(recording.FieldObjectKey, field.TypeString, value)

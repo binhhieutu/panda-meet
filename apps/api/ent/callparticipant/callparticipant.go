@@ -3,6 +3,7 @@
 package callparticipant
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -73,13 +74,34 @@ func ValidColumn(column string) bool {
 var (
 	// LivekitIdentityValidator is a validator for the "livekit_identity" field. It is called by the builders before save.
 	LivekitIdentityValidator func(string) error
-	// StatusValidator is a validator for the "status" field. It is called by the builders before save.
-	StatusValidator func(string) error
 	// DefaultJoinedAt holds the default value on creation for the "joined_at" field.
 	DefaultJoinedAt func() time.Time
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
+
+// Status defines the type for the "status" enum field.
+type Status string
+
+// Status values.
+const (
+	StatusJoined Status = "joined"
+	StatusLeft   Status = "left"
+)
+
+func (s Status) String() string {
+	return string(s)
+}
+
+// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
+func StatusValidator(s Status) error {
+	switch s {
+	case StatusJoined, StatusLeft:
+		return nil
+	default:
+		return fmt.Errorf("callparticipant: invalid enum value for status field: %q", s)
+	}
+}
 
 // OrderOption defines the ordering options for the CallParticipant queries.
 type OrderOption func(*sql.Selector)

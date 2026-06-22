@@ -42,7 +42,7 @@ func (_c *CallParticipantCreate) SetLivekitIdentity(v string) *CallParticipantCr
 }
 
 // SetStatus sets the "status" field.
-func (_c *CallParticipantCreate) SetStatus(v string) *CallParticipantCreate {
+func (_c *CallParticipantCreate) SetStatus(v callparticipant.Status) *CallParticipantCreate {
 	_c.mutation.SetStatus(v)
 	return _c
 }
@@ -217,7 +217,7 @@ func (_c *CallParticipantCreate) createSpec() (*CallParticipant, *sqlgraph.Creat
 		_node.LivekitIdentity = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(callparticipant.FieldStatus, field.TypeString, value)
+		_spec.SetField(callparticipant.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
 	if value, ok := _c.mutation.JoinedAt(); ok {

@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -20,11 +22,20 @@ func (CallSession) Fields() []ent.Field {
 		field.UUID("workspace_id", uuid.UUID{}),
 		field.UUID("room_id", uuid.UUID{}),
 		field.String("livekit_room_name").NotEmpty(),
-		field.String("type").NotEmpty(),
-		field.String("status").NotEmpty(),
+		field.Enum("type").Values("direct", "group"),
+		field.Enum("status").Values("active", "ended"),
 		field.UUID("started_by", uuid.UUID{}),
 		field.Time("started_at").Default(time.Now).Immutable(),
 		field.Time("ended_at").Optional().Nillable(),
+	}
+}
+
+func (CallSession) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Checks(map[string]string{
+			"call_sessions_type_check":   "type IN ('direct', 'group')",
+			"call_sessions_status_check": "status IN ('active', 'ended')",
+		}),
 	}
 }
 

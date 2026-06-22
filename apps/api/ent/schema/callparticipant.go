@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
@@ -19,9 +21,17 @@ func (CallParticipant) Fields() []ent.Field {
 		field.UUID("call_session_id", uuid.UUID{}),
 		field.UUID("user_id", uuid.UUID{}),
 		field.String("livekit_identity").NotEmpty(),
-		field.String("status").NotEmpty(),
+		field.Enum("status").Values("joined", "left"),
 		field.Time("joined_at").Default(time.Now).Immutable(),
 		field.Time("left_at").Optional().Nillable(),
+	}
+}
+
+func (CallParticipant) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Checks(map[string]string{
+			"call_participants_status_check": "status IN ('joined', 'left')",
+		}),
 	}
 }
 

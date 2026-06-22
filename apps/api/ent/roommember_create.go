@@ -36,13 +36,13 @@ func (_c *RoomMemberCreate) SetUserID(v uuid.UUID) *RoomMemberCreate {
 }
 
 // SetRole sets the "role" field.
-func (_c *RoomMemberCreate) SetRole(v string) *RoomMemberCreate {
+func (_c *RoomMemberCreate) SetRole(v roommember.Role) *RoomMemberCreate {
 	_c.mutation.SetRole(v)
 	return _c
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_c *RoomMemberCreate) SetNillableRole(v *string) *RoomMemberCreate {
+func (_c *RoomMemberCreate) SetNillableRole(v *roommember.Role) *RoomMemberCreate {
 	if v != nil {
 		_c.SetRole(*v)
 	}
@@ -197,7 +197,7 @@ func (_c *RoomMemberCreate) createSpec() (*RoomMember, *sqlgraph.CreateSpec) {
 		_spec.ID.Value = &id
 	}
 	if value, ok := _c.mutation.Role(); ok {
-		_spec.SetField(roommember.FieldRole, field.TypeString, value)
+		_spec.SetField(roommember.FieldRole, field.TypeEnum, value)
 		_node.Role = value
 	}
 	if value, ok := _c.mutation.JoinedAt(); ok {

@@ -13,10 +13,11 @@ CREATE TABLE users (
     password_hash TEXT NOT NULL,
     display_name TEXT NOT NULL,
     avatar_url TEXT NULL,
-    role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'admin', 'member')),
+    role TEXT NOT NULL DEFAULT 'member',
     created_at TIMESTAMPTZ NOT NULL,
     workspace_id UUID NOT NULL,
-    CONSTRAINT users_workspaces_users FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE NO ACTION
+    CONSTRAINT users_workspaces_users FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE NO ACTION,
+    CONSTRAINT users_role_check CHECK (role IN ('owner', 'admin', 'member'))
 );
 
 CREATE UNIQUE INDEX user_workspace_id_email ON users (workspace_id, email);
@@ -39,22 +40,24 @@ CREATE UNIQUE INDEX refresh_tokens_replaced_by_token_id_key ON refresh_tokens (r
 CREATE TABLE rooms (
     id UUID PRIMARY KEY,
     name TEXT NOT NULL,
-    type TEXT NOT NULL CHECK (type IN ('direct', 'group')),
+    type TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL,
     created_by UUID NOT NULL,
     workspace_id UUID NOT NULL,
     CONSTRAINT rooms_users_created_rooms FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE NO ACTION,
-    CONSTRAINT rooms_workspaces_rooms FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE NO ACTION
+    CONSTRAINT rooms_workspaces_rooms FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE NO ACTION,
+    CONSTRAINT rooms_type_check CHECK (type IN ('direct', 'group'))
 );
 
 CREATE TABLE room_members (
     id UUID PRIMARY KEY,
-    role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'admin', 'member')),
+    role TEXT NOT NULL DEFAULT 'member',
     joined_at TIMESTAMPTZ NOT NULL,
     room_id UUID NOT NULL,
     user_id UUID NOT NULL,
     CONSTRAINT room_members_rooms_room_members FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE NO ACTION,
-    CONSTRAINT room_members_users_room_members FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE NO ACTION
+    CONSTRAINT room_members_users_room_members FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE NO ACTION,
+    CONSTRAINT room_members_role_check CHECK (role IN ('owner', 'admin', 'member'))
 );
 
 CREATE UNIQUE INDEX roommember_room_id_user_id ON room_members (room_id, user_id);
@@ -78,8 +81,8 @@ CREATE INDEX message_workspace_id_room_id_created_at ON messages (workspace_id, 
 CREATE TABLE call_sessions (
     id UUID PRIMARY KEY,
     livekit_room_name TEXT NOT NULL,
-    type TEXT NOT NULL CHECK (type IN ('direct', 'group')),
-    status TEXT NOT NULL CHECK (status IN ('active', 'ended')),
+    type TEXT NOT NULL,
+    status TEXT NOT NULL,
     started_at TIMESTAMPTZ NOT NULL,
     ended_at TIMESTAMPTZ NULL,
     room_id UUID NOT NULL,
@@ -87,7 +90,9 @@ CREATE TABLE call_sessions (
     workspace_id UUID NOT NULL,
     CONSTRAINT call_sessions_rooms_call_sessions FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE NO ACTION,
     CONSTRAINT call_sessions_users_started_call_sessions FOREIGN KEY (started_by) REFERENCES users (id) ON DELETE NO ACTION,
-    CONSTRAINT call_sessions_workspaces_call_sessions FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE NO ACTION
+    CONSTRAINT call_sessions_workspaces_call_sessions FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE NO ACTION,
+    CONSTRAINT call_sessions_status_check CHECK (status IN ('active', 'ended')),
+    CONSTRAINT call_sessions_type_check CHECK (type IN ('direct', 'group'))
 );
 
 CREATE INDEX callsession_workspace_id_room_id_status ON call_sessions (workspace_id, room_id, status);
@@ -95,19 +100,20 @@ CREATE INDEX callsession_workspace_id_room_id_status ON call_sessions (workspace
 CREATE TABLE call_participants (
     id UUID PRIMARY KEY,
     livekit_identity TEXT NOT NULL,
-    status TEXT NOT NULL CHECK (status IN ('joined', 'left')),
+    status TEXT NOT NULL,
     joined_at TIMESTAMPTZ NOT NULL,
     left_at TIMESTAMPTZ NULL,
     call_session_id UUID NOT NULL,
     user_id UUID NOT NULL,
     CONSTRAINT call_participants_call_sessions_participants FOREIGN KEY (call_session_id) REFERENCES call_sessions (id) ON DELETE NO ACTION,
-    CONSTRAINT call_participants_users_call_participants FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE NO ACTION
+    CONSTRAINT call_participants_users_call_participants FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE NO ACTION,
+    CONSTRAINT call_participants_status_check CHECK (status IN ('joined', 'left'))
 );
 
 CREATE TABLE recordings (
     id UUID PRIMARY KEY,
     egress_id TEXT NULL,
-    status TEXT NOT NULL CHECK (status IN ('starting', 'active', 'completed', 'failed')),
+    status TEXT NOT NULL,
     object_key TEXT NULL,
     started_at TIMESTAMPTZ NOT NULL,
     ended_at TIMESTAMPTZ NULL,
@@ -117,7 +123,8 @@ CREATE TABLE recordings (
     workspace_id UUID NOT NULL,
     CONSTRAINT recordings_call_sessions_recordings FOREIGN KEY (call_session_id) REFERENCES call_sessions (id) ON DELETE NO ACTION,
     CONSTRAINT recordings_users_started_recordings FOREIGN KEY (started_by) REFERENCES users (id) ON DELETE NO ACTION,
-    CONSTRAINT recordings_workspaces_recordings FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE NO ACTION
+    CONSTRAINT recordings_workspaces_recordings FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE NO ACTION,
+    CONSTRAINT recordings_status_check CHECK (status IN ('starting', 'active', 'completed', 'failed'))
 );
 
 CREATE UNIQUE INDEX recordings_egress_id_key ON recordings (egress_id);

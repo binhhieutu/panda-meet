@@ -45,13 +45,13 @@ func (_c *CallSessionCreate) SetLivekitRoomName(v string) *CallSessionCreate {
 }
 
 // SetType sets the "type" field.
-func (_c *CallSessionCreate) SetType(v string) *CallSessionCreate {
+func (_c *CallSessionCreate) SetType(v callsession.Type) *CallSessionCreate {
 	_c.mutation.SetType(v)
 	return _c
 }
 
 // SetStatus sets the "status" field.
-func (_c *CallSessionCreate) SetStatus(v string) *CallSessionCreate {
+func (_c *CallSessionCreate) SetStatus(v callsession.Status) *CallSessionCreate {
 	_c.mutation.SetStatus(v)
 	return _c
 }
@@ -287,11 +287,11 @@ func (_c *CallSessionCreate) createSpec() (*CallSession, *sqlgraph.CreateSpec) {
 		_node.LivekitRoomName = value
 	}
 	if value, ok := _c.mutation.GetType(); ok {
-		_spec.SetField(callsession.FieldType, field.TypeString, value)
+		_spec.SetField(callsession.FieldType, field.TypeEnum, value)
 		_node.Type = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(callsession.FieldStatus, field.TypeString, value)
+		_spec.SetField(callsession.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
 	if value, ok := _c.mutation.StartedAt(); ok {

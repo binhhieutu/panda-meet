@@ -59,13 +59,13 @@ func (_u *RoomMemberUpdate) SetNillableUserID(v *uuid.UUID) *RoomMemberUpdate {
 }
 
 // SetRole sets the "role" field.
-func (_u *RoomMemberUpdate) SetRole(v string) *RoomMemberUpdate {
+func (_u *RoomMemberUpdate) SetRole(v roommember.Role) *RoomMemberUpdate {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *RoomMemberUpdate) SetNillableRole(v *string) *RoomMemberUpdate {
+func (_u *RoomMemberUpdate) SetNillableRole(v *roommember.Role) *RoomMemberUpdate {
 	if v != nil {
 		_u.SetRole(*v)
 	}
@@ -155,7 +155,7 @@ func (_u *RoomMemberUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 		}
 	}
 	if value, ok := _u.mutation.Role(); ok {
-		_spec.SetField(roommember.FieldRole, field.TypeString, value)
+		_spec.SetField(roommember.FieldRole, field.TypeEnum, value)
 	}
 	if _u.mutation.RoomCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -264,13 +264,13 @@ func (_u *RoomMemberUpdateOne) SetNillableUserID(v *uuid.UUID) *RoomMemberUpdate
 }
 
 // SetRole sets the "role" field.
-func (_u *RoomMemberUpdateOne) SetRole(v string) *RoomMemberUpdateOne {
+func (_u *RoomMemberUpdateOne) SetRole(v roommember.Role) *RoomMemberUpdateOne {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *RoomMemberUpdateOne) SetNillableRole(v *string) *RoomMemberUpdateOne {
+func (_u *RoomMemberUpdateOne) SetNillableRole(v *roommember.Role) *RoomMemberUpdateOne {
 	if v != nil {
 		_u.SetRole(*v)
 	}
@@ -390,7 +390,7 @@ func (_u *RoomMemberUpdateOne) sqlSave(ctx context.Context) (_node *RoomMember, 
 		}
 	}
 	if value, ok := _u.mutation.Role(); ok {
-		_spec.SetField(roommember.FieldRole, field.TypeString, value)
+		_spec.SetField(roommember.FieldRole, field.TypeEnum, value)
 	}
 	if _u.mutation.RoomCleared() {
 		edge := &sqlgraph.EdgeSpec{

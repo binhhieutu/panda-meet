@@ -28,10 +28,6 @@ func init() {
 	callparticipantDescLivekitIdentity := callparticipantFields[3].Descriptor()
 	// callparticipant.LivekitIdentityValidator is a validator for the "livekit_identity" field. It is called by the builders before save.
 	callparticipant.LivekitIdentityValidator = callparticipantDescLivekitIdentity.Validators[0].(func(string) error)
-	// callparticipantDescStatus is the schema descriptor for status field.
-	callparticipantDescStatus := callparticipantFields[4].Descriptor()
-	// callparticipant.StatusValidator is a validator for the "status" field. It is called by the builders before save.
-	callparticipant.StatusValidator = callparticipantDescStatus.Validators[0].(func(string) error)
 	// callparticipantDescJoinedAt is the schema descriptor for joined_at field.
 	callparticipantDescJoinedAt := callparticipantFields[5].Descriptor()
 	// callparticipant.DefaultJoinedAt holds the default value on creation for the joined_at field.
@@ -46,14 +42,6 @@ func init() {
 	callsessionDescLivekitRoomName := callsessionFields[3].Descriptor()
 	// callsession.LivekitRoomNameValidator is a validator for the "livekit_room_name" field. It is called by the builders before save.
 	callsession.LivekitRoomNameValidator = callsessionDescLivekitRoomName.Validators[0].(func(string) error)
-	// callsessionDescType is the schema descriptor for type field.
-	callsessionDescType := callsessionFields[4].Descriptor()
-	// callsession.TypeValidator is a validator for the "type" field. It is called by the builders before save.
-	callsession.TypeValidator = callsessionDescType.Validators[0].(func(string) error)
-	// callsessionDescStatus is the schema descriptor for status field.
-	callsessionDescStatus := callsessionFields[5].Descriptor()
-	// callsession.StatusValidator is a validator for the "status" field. It is called by the builders before save.
-	callsession.StatusValidator = callsessionDescStatus.Validators[0].(func(string) error)
 	// callsessionDescStartedAt is the schema descriptor for started_at field.
 	callsessionDescStartedAt := callsessionFields[7].Descriptor()
 	// callsession.DefaultStartedAt holds the default value on creation for the started_at field.
@@ -78,10 +66,6 @@ func init() {
 	message.DefaultID = messageDescID.Default.(func() uuid.UUID)
 	recordingFields := schema.Recording{}.Fields()
 	_ = recordingFields
-	// recordingDescStatus is the schema descriptor for status field.
-	recordingDescStatus := recordingFields[4].Descriptor()
-	// recording.StatusValidator is a validator for the "status" field. It is called by the builders before save.
-	recording.StatusValidator = recordingDescStatus.Validators[0].(func(string) error)
 	// recordingDescStartedAt is the schema descriptor for started_at field.
 	recordingDescStartedAt := recordingFields[7].Descriptor()
 	// recording.DefaultStartedAt holds the default value on creation for the started_at field.
@@ -110,10 +94,6 @@ func init() {
 	roomDescName := roomFields[2].Descriptor()
 	// room.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	room.NameValidator = roomDescName.Validators[0].(func(string) error)
-	// roomDescType is the schema descriptor for type field.
-	roomDescType := roomFields[3].Descriptor()
-	// room.TypeValidator is a validator for the "type" field. It is called by the builders before save.
-	room.TypeValidator = roomDescType.Validators[0].(func(string) error)
 	// roomDescCreatedAt is the schema descriptor for created_at field.
 	roomDescCreatedAt := roomFields[5].Descriptor()
 	// room.DefaultCreatedAt holds the default value on creation for the created_at field.
@@ -124,12 +104,6 @@ func init() {
 	room.DefaultID = roomDescID.Default.(func() uuid.UUID)
 	roommemberFields := schema.RoomMember{}.Fields()
 	_ = roommemberFields
-	// roommemberDescRole is the schema descriptor for role field.
-	roommemberDescRole := roommemberFields[3].Descriptor()
-	// roommember.DefaultRole holds the default value on creation for the role field.
-	roommember.DefaultRole = roommemberDescRole.Default.(string)
-	// roommember.RoleValidator is a validator for the "role" field. It is called by the builders before save.
-	roommember.RoleValidator = roommemberDescRole.Validators[0].(func(string) error)
 	// roommemberDescJoinedAt is the schema descriptor for joined_at field.
 	roommemberDescJoinedAt := roommemberFields[4].Descriptor()
 	// roommember.DefaultJoinedAt holds the default value on creation for the joined_at field.
@@ -152,12 +126,6 @@ func init() {
 	userDescDisplayName := userFields[4].Descriptor()
 	// user.DisplayNameValidator is a validator for the "display_name" field. It is called by the builders before save.
 	user.DisplayNameValidator = userDescDisplayName.Validators[0].(func(string) error)
-	// userDescRole is the schema descriptor for role field.
-	userDescRole := userFields[6].Descriptor()
-	// user.DefaultRole holds the default value on creation for the role field.
-	user.DefaultRole = userDescRole.Default.(string)
-	// user.RoleValidator is a validator for the "role" field. It is called by the builders before save.
-	user.RoleValidator = userDescRole.Validators[0].(func(string) error)
 	// userDescCreatedAt is the schema descriptor for created_at field.
 	userDescCreatedAt := userFields[7].Descriptor()
 	// user.DefaultCreatedAt holds the default value on creation for the created_at field.

@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -19,8 +21,16 @@ func (RoomMember) Fields() []ent.Field {
 		field.UUID("id", uuid.UUID{}).Default(uuid.New).Immutable(),
 		field.UUID("room_id", uuid.UUID{}),
 		field.UUID("user_id", uuid.UUID{}),
-		field.String("role").Default("member").NotEmpty(),
+		field.Enum("role").Values("owner", "admin", "member").Default("member"),
 		field.Time("joined_at").Default(time.Now).Immutable(),
+	}
+}
+
+func (RoomMember) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Checks(map[string]string{
+			"room_members_role_check": "role IN ('owner', 'admin', 'member')",
+		}),
 	}
 }
 

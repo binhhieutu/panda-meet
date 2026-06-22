@@ -3,6 +3,7 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
@@ -12,7 +13,7 @@ var (
 	CallParticipantsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "livekit_identity", Type: field.TypeString},
-		{Name: "status", Type: field.TypeString},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"joined", "left"}},
 		{Name: "joined_at", Type: field.TypeTime},
 		{Name: "left_at", Type: field.TypeTime, Nullable: true},
 		{Name: "call_session_id", Type: field.TypeUUID},
@@ -42,8 +43,8 @@ var (
 	CallSessionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "livekit_room_name", Type: field.TypeString},
-		{Name: "type", Type: field.TypeString},
-		{Name: "status", Type: field.TypeString},
+		{Name: "type", Type: field.TypeEnum, Enums: []string{"direct", "group"}},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "ended"}},
 		{Name: "started_at", Type: field.TypeTime},
 		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
 		{Name: "room_id", Type: field.TypeUUID},
@@ -131,7 +132,7 @@ var (
 	RecordingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "egress_id", Type: field.TypeString, Unique: true, Nullable: true},
-		{Name: "status", Type: field.TypeString},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"starting", "active", "completed", "failed"}},
 		{Name: "object_key", Type: field.TypeString, Nullable: true},
 		{Name: "started_at", Type: field.TypeTime},
 		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
@@ -200,7 +201,7 @@ var (
 	RoomsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "name", Type: field.TypeString},
-		{Name: "type", Type: field.TypeString},
+		{Name: "type", Type: field.TypeEnum, Enums: []string{"direct", "group"}},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "created_by", Type: field.TypeUUID},
 		{Name: "workspace_id", Type: field.TypeUUID},
@@ -228,7 +229,7 @@ var (
 	// RoomMembersColumns holds the columns for the "room_members" table.
 	RoomMembersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "role", Type: field.TypeString, Default: "member"},
+		{Name: "role", Type: field.TypeEnum, Enums: []string{"owner", "admin", "member"}, Default: "member"},
 		{Name: "joined_at", Type: field.TypeTime},
 		{Name: "room_id", Type: field.TypeUUID},
 		{Name: "user_id", Type: field.TypeUUID},
@@ -267,7 +268,7 @@ var (
 		{Name: "password_hash", Type: field.TypeString},
 		{Name: "display_name", Type: field.TypeString},
 		{Name: "avatar_url", Type: field.TypeString, Nullable: true},
-		{Name: "role", Type: field.TypeString, Default: "member"},
+		{Name: "role", Type: field.TypeEnum, Enums: []string{"owner", "admin", "member"}, Default: "member"},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "workspace_id", Type: field.TypeUUID},
 	}
@@ -329,20 +330,45 @@ var (
 func init() {
 	CallParticipantsTable.ForeignKeys[0].RefTable = CallSessionsTable
 	CallParticipantsTable.ForeignKeys[1].RefTable = UsersTable
+	CallParticipantsTable.Annotation = &entsql.Annotation{}
+	CallParticipantsTable.Annotation.Checks = map[string]string{
+		"call_participants_status_check": "status IN ('joined', 'left')",
+	}
 	CallSessionsTable.ForeignKeys[0].RefTable = RoomsTable
 	CallSessionsTable.ForeignKeys[1].RefTable = UsersTable
 	CallSessionsTable.ForeignKeys[2].RefTable = WorkspacesTable
+	CallSessionsTable.Annotation = &entsql.Annotation{}
+	CallSessionsTable.Annotation.Checks = map[string]string{
+		"call_sessions_status_check": "status IN ('active', 'ended')",
+		"call_sessions_type_check":   "type IN ('direct', 'group')",
+	}
 	MessagesTable.ForeignKeys[0].RefTable = RoomsTable
 	MessagesTable.ForeignKeys[1].RefTable = UsersTable
 	MessagesTable.ForeignKeys[2].RefTable = WorkspacesTable
 	RecordingsTable.ForeignKeys[0].RefTable = CallSessionsTable
 	RecordingsTable.ForeignKeys[1].RefTable = UsersTable
 	RecordingsTable.ForeignKeys[2].RefTable = WorkspacesTable
+	RecordingsTable.Annotation = &entsql.Annotation{}
+	RecordingsTable.Annotation.Checks = map[string]string{
+		"recordings_status_check": "status IN ('starting', 'active', 'completed', 'failed')",
+	}
 	RefreshTokensTable.ForeignKeys[0].RefTable = RefreshTokensTable
 	RefreshTokensTable.ForeignKeys[1].RefTable = UsersTable
 	RoomsTable.ForeignKeys[0].RefTable = UsersTable
 	RoomsTable.ForeignKeys[1].RefTable = WorkspacesTable
+	RoomsTable.Annotation = &entsql.Annotation{}
+	RoomsTable.Annotation.Checks = map[string]string{
+		"rooms_type_check": "type IN ('direct', 'group')",
+	}
 	RoomMembersTable.ForeignKeys[0].RefTable = RoomsTable
 	RoomMembersTable.ForeignKeys[1].RefTable = UsersTable
+	RoomMembersTable.Annotation = &entsql.Annotation{}
+	RoomMembersTable.Annotation.Checks = map[string]string{
+		"room_members_role_check": "role IN ('owner', 'admin', 'member')",
+	}
 	UsersTable.ForeignKeys[0].RefTable = WorkspacesTable
+	UsersTable.Annotation = &entsql.Annotation{}
+	UsersTable.Annotation.Checks = map[string]string{
+		"users_role_check": "role IN ('owner', 'admin', 'member')",
+	}
 }

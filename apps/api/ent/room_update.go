@@ -62,13 +62,13 @@ func (_u *RoomUpdate) SetNillableName(v *string) *RoomUpdate {
 }
 
 // SetType sets the "type" field.
-func (_u *RoomUpdate) SetType(v string) *RoomUpdate {
+func (_u *RoomUpdate) SetType(v room.Type) *RoomUpdate {
 	_u.mutation.SetType(v)
 	return _u
 }
 
 // SetNillableType sets the "type" field if the given value is not nil.
-func (_u *RoomUpdate) SetNillableType(v *string) *RoomUpdate {
+func (_u *RoomUpdate) SetNillableType(v *room.Type) *RoomUpdate {
 	if v != nil {
 		_u.SetType(*v)
 	}
@@ -294,7 +294,7 @@ func (_u *RoomUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.SetField(room.FieldName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.GetType(); ok {
-		_spec.SetField(room.FieldType, field.TypeString, value)
+		_spec.SetField(room.FieldType, field.TypeEnum, value)
 	}
 	if _u.mutation.WorkspaceCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -538,13 +538,13 @@ func (_u *RoomUpdateOne) SetNillableName(v *string) *RoomUpdateOne {
 }
 
 // SetType sets the "type" field.
-func (_u *RoomUpdateOne) SetType(v string) *RoomUpdateOne {
+func (_u *RoomUpdateOne) SetType(v room.Type) *RoomUpdateOne {
 	_u.mutation.SetType(v)
 	return _u
 }
 
 // SetNillableType sets the "type" field if the given value is not nil.
-func (_u *RoomUpdateOne) SetNillableType(v *string) *RoomUpdateOne {
+func (_u *RoomUpdateOne) SetNillableType(v *room.Type) *RoomUpdateOne {
 	if v != nil {
 		_u.SetType(*v)
 	}
@@ -800,7 +800,7 @@ func (_u *RoomUpdateOne) sqlSave(ctx context.Context) (_node *Room, err error) {
 		_spec.SetField(room.FieldName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.GetType(); ok {
-		_spec.SetField(room.FieldType, field.TypeString, value)
+		_spec.SetField(room.FieldType, field.TypeEnum, value)
 	}
 	if _u.mutation.WorkspaceCleared() {
 		edge := &sqlgraph.EdgeSpec{

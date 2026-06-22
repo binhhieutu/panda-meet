@@ -51,7 +51,7 @@ func (_c *RecordingCreate) SetNillableEgressID(v *string) *RecordingCreate {
 }
 
 // SetStatus sets the "status" field.
-func (_c *RecordingCreate) SetStatus(v string) *RecordingCreate {
+func (_c *RecordingCreate) SetStatus(v recording.Status) *RecordingCreate {
 	_c.mutation.SetStatus(v)
 	return _c
 }
@@ -269,7 +269,7 @@ func (_c *RecordingCreate) createSpec() (*Recording, *sqlgraph.CreateSpec) {
 		_node.EgressID = &value
 	}
 	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(recording.FieldStatus, field.TypeString, value)
+		_spec.SetField(recording.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
 	if value, ok := _c.mutation.ObjectKey(); ok {

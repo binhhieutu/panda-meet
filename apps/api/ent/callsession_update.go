@@ -77,13 +77,13 @@ func (_u *CallSessionUpdate) SetNillableLivekitRoomName(v *string) *CallSessionU
 }
 
 // SetType sets the "type" field.
-func (_u *CallSessionUpdate) SetType(v string) *CallSessionUpdate {
+func (_u *CallSessionUpdate) SetType(v callsession.Type) *CallSessionUpdate {
 	_u.mutation.SetType(v)
 	return _u
 }
 
 // SetNillableType sets the "type" field if the given value is not nil.
-func (_u *CallSessionUpdate) SetNillableType(v *string) *CallSessionUpdate {
+func (_u *CallSessionUpdate) SetNillableType(v *callsession.Type) *CallSessionUpdate {
 	if v != nil {
 		_u.SetType(*v)
 	}
@@ -91,13 +91,13 @@ func (_u *CallSessionUpdate) SetNillableType(v *string) *CallSessionUpdate {
 }
 
 // SetStatus sets the "status" field.
-func (_u *CallSessionUpdate) SetStatus(v string) *CallSessionUpdate {
+func (_u *CallSessionUpdate) SetStatus(v callsession.Status) *CallSessionUpdate {
 	_u.mutation.SetStatus(v)
 	return _u
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *CallSessionUpdate) SetNillableStatus(v *string) *CallSessionUpdate {
+func (_u *CallSessionUpdate) SetNillableStatus(v *callsession.Status) *CallSessionUpdate {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
@@ -326,10 +326,10 @@ func (_u *CallSessionUpdate) sqlSave(ctx context.Context) (_node int, err error)
 		_spec.SetField(callsession.FieldLivekitRoomName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.GetType(); ok {
-		_spec.SetField(callsession.FieldType, field.TypeString, value)
+		_spec.SetField(callsession.FieldType, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(callsession.FieldStatus, field.TypeString, value)
+		_spec.SetField(callsession.FieldStatus, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.EndedAt(); ok {
 		_spec.SetField(callsession.FieldEndedAt, field.TypeTime, value)
@@ -577,13 +577,13 @@ func (_u *CallSessionUpdateOne) SetNillableLivekitRoomName(v *string) *CallSessi
 }
 
 // SetType sets the "type" field.
-func (_u *CallSessionUpdateOne) SetType(v string) *CallSessionUpdateOne {
+func (_u *CallSessionUpdateOne) SetType(v callsession.Type) *CallSessionUpdateOne {
 	_u.mutation.SetType(v)
 	return _u
 }
 
 // SetNillableType sets the "type" field if the given value is not nil.
-func (_u *CallSessionUpdateOne) SetNillableType(v *string) *CallSessionUpdateOne {
+func (_u *CallSessionUpdateOne) SetNillableType(v *callsession.Type) *CallSessionUpdateOne {
 	if v != nil {
 		_u.SetType(*v)
 	}
@@ -591,13 +591,13 @@ func (_u *CallSessionUpdateOne) SetNillableType(v *string) *CallSessionUpdateOne
 }
 
 // SetStatus sets the "status" field.
-func (_u *CallSessionUpdateOne) SetStatus(v string) *CallSessionUpdateOne {
+func (_u *CallSessionUpdateOne) SetStatus(v callsession.Status) *CallSessionUpdateOne {
 	_u.mutation.SetStatus(v)
 	return _u
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *CallSessionUpdateOne) SetNillableStatus(v *string) *CallSessionUpdateOne {
+func (_u *CallSessionUpdateOne) SetNillableStatus(v *callsession.Status) *CallSessionUpdateOne {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
@@ -856,10 +856,10 @@ func (_u *CallSessionUpdateOne) sqlSave(ctx context.Context) (_node *CallSession
 		_spec.SetField(callsession.FieldLivekitRoomName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.GetType(); ok {
-		_spec.SetField(callsession.FieldType, field.TypeString, value)
+		_spec.SetField(callsession.FieldType, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(callsession.FieldStatus, field.TypeString, value)
+		_spec.SetField(callsession.FieldStatus, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.EndedAt(); ok {
 		_spec.SetField(callsession.FieldEndedAt, field.TypeTime, value)

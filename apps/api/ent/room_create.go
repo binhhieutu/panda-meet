@@ -39,7 +39,7 @@ func (_c *RoomCreate) SetName(v string) *RoomCreate {
 }
 
 // SetType sets the "type" field.
-func (_c *RoomCreate) SetType(v string) *RoomCreate {
+func (_c *RoomCreate) SetType(v room.Type) *RoomCreate {
 	_c.mutation.SetType(v)
 	return _c
 }
@@ -257,7 +257,7 @@ func (_c *RoomCreate) createSpec() (*Room, *sqlgraph.CreateSpec) {
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.GetType(); ok {
-		_spec.SetField(room.FieldType, field.TypeString, value)
+		_spec.SetField(room.FieldType, field.TypeEnum, value)
 		_node.Type = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {

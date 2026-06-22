@@ -28,9 +28,9 @@ type CallSession struct {
 	// LivekitRoomName holds the value of the "livekit_room_name" field.
 	LivekitRoomName string `json:"livekit_room_name,omitempty"`
 	// Type holds the value of the "type" field.
-	Type string `json:"type,omitempty"`
+	Type callsession.Type `json:"type,omitempty"`
 	// Status holds the value of the "status" field.
-	Status string `json:"status,omitempty"`
+	Status callsession.Status `json:"status,omitempty"`
 	// StartedBy holds the value of the "started_by" field.
 	StartedBy uuid.UUID `json:"started_by,omitempty"`
 	// StartedAt holds the value of the "started_at" field.
@@ -165,13 +165,13 @@ func (_m *CallSession) assignValues(columns []string, values []any) error {
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field type", values[i])
 			} else if value.Valid {
-				_m.Type = value.String
+				_m.Type = callsession.Type(value.String)
 			}
 		case callsession.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
-				_m.Status = value.String
+				_m.Status = callsession.Status(value.String)
 			}
 		case callsession.FieldStartedBy:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -263,10 +263,10 @@ func (_m *CallSession) String() string {
 	builder.WriteString(_m.LivekitRoomName)
 	builder.WriteString(", ")
 	builder.WriteString("type=")
-	builder.WriteString(_m.Type)
+	builder.WriteString(fmt.Sprintf("%v", _m.Type))
 	builder.WriteString(", ")
 	builder.WriteString("status=")
-	builder.WriteString(_m.Status)
+	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
 	builder.WriteString("started_by=")
 	builder.WriteString(fmt.Sprintf("%v", _m.StartedBy))

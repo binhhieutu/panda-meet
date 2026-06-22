@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
@@ -19,12 +21,20 @@ func (Recording) Fields() []ent.Field {
 		field.UUID("workspace_id", uuid.UUID{}),
 		field.UUID("call_session_id", uuid.UUID{}),
 		field.String("egress_id").Optional().Nillable().Unique(),
-		field.String("status").NotEmpty(),
+		field.Enum("status").Values("starting", "active", "completed", "failed"),
 		field.String("object_key").Optional().Nillable(),
 		field.UUID("started_by", uuid.UUID{}),
 		field.Time("started_at").Default(time.Now).Immutable(),
 		field.Time("ended_at").Optional().Nillable(),
 		field.Int("duration_seconds").Optional().Nillable(),
+	}
+}
+
+func (Recording) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Checks(map[string]string{
+			"recordings_status_check": "status IN ('starting', 'active', 'completed', 'failed')",
+		}),
 	}
 }
 

@@ -28,7 +28,7 @@ type Recording struct {
 	// EgressID holds the value of the "egress_id" field.
 	EgressID *string `json:"egress_id,omitempty"`
 	// Status holds the value of the "status" field.
-	Status string `json:"status,omitempty"`
+	Status recording.Status `json:"status,omitempty"`
 	// ObjectKey holds the value of the "object_key" field.
 	ObjectKey *string `json:"object_key,omitempty"`
 	// StartedBy holds the value of the "started_by" field.
@@ -148,7 +148,7 @@ func (_m *Recording) assignValues(columns []string, values []any) error {
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
-				_m.Status = value.String
+				_m.Status = recording.Status(value.String)
 			}
 		case recording.FieldObjectKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -246,7 +246,7 @@ func (_m *Recording) String() string {
 	}
 	builder.WriteString(", ")
 	builder.WriteString("status=")
-	builder.WriteString(_m.Status)
+	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
 	if v := _m.ObjectKey; v != nil {
 		builder.WriteString("object_key=")

@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -22,8 +24,16 @@ func (User) Fields() []ent.Field {
 		field.String("password_hash").NotEmpty(),
 		field.String("display_name").NotEmpty(),
 		field.String("avatar_url").Optional().Nillable(),
-		field.String("role").Default("member").NotEmpty(),
+		field.Enum("role").Values("owner", "admin", "member").Default("member"),
 		field.Time("created_at").Default(time.Now).Immutable(),
+	}
+}
+
+func (User) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Checks(map[string]string{
+			"users_role_check": "role IN ('owner', 'admin', 'member')",
+		}),
 	}
 }
 

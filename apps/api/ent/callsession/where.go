@@ -71,16 +71,6 @@ func LivekitRoomName(v string) predicate.CallSession {
 	return predicate.CallSession(sql.FieldEQ(FieldLivekitRoomName, v))
 }
 
-// Type applies equality check predicate on the "type" field. It's identical to TypeEQ.
-func Type(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldEQ(FieldType, v))
-}
-
-// Status applies equality check predicate on the "status" field. It's identical to StatusEQ.
-func Status(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldEQ(FieldStatus, v))
-}
-
 // StartedBy applies equality check predicate on the "started_by" field. It's identical to StartedByEQ.
 func StartedBy(v uuid.UUID) predicate.CallSession {
 	return predicate.CallSession(sql.FieldEQ(FieldStartedBy, v))
@@ -202,133 +192,43 @@ func LivekitRoomNameContainsFold(v string) predicate.CallSession {
 }
 
 // TypeEQ applies the EQ predicate on the "type" field.
-func TypeEQ(v string) predicate.CallSession {
+func TypeEQ(v Type) predicate.CallSession {
 	return predicate.CallSession(sql.FieldEQ(FieldType, v))
 }
 
 // TypeNEQ applies the NEQ predicate on the "type" field.
-func TypeNEQ(v string) predicate.CallSession {
+func TypeNEQ(v Type) predicate.CallSession {
 	return predicate.CallSession(sql.FieldNEQ(FieldType, v))
 }
 
 // TypeIn applies the In predicate on the "type" field.
-func TypeIn(vs ...string) predicate.CallSession {
+func TypeIn(vs ...Type) predicate.CallSession {
 	return predicate.CallSession(sql.FieldIn(FieldType, vs...))
 }
 
 // TypeNotIn applies the NotIn predicate on the "type" field.
-func TypeNotIn(vs ...string) predicate.CallSession {
+func TypeNotIn(vs ...Type) predicate.CallSession {
 	return predicate.CallSession(sql.FieldNotIn(FieldType, vs...))
 }
 
-// TypeGT applies the GT predicate on the "type" field.
-func TypeGT(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldGT(FieldType, v))
-}
-
-// TypeGTE applies the GTE predicate on the "type" field.
-func TypeGTE(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldGTE(FieldType, v))
-}
-
-// TypeLT applies the LT predicate on the "type" field.
-func TypeLT(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldLT(FieldType, v))
-}
-
-// TypeLTE applies the LTE predicate on the "type" field.
-func TypeLTE(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldLTE(FieldType, v))
-}
-
-// TypeContains applies the Contains predicate on the "type" field.
-func TypeContains(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldContains(FieldType, v))
-}
-
-// TypeHasPrefix applies the HasPrefix predicate on the "type" field.
-func TypeHasPrefix(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldHasPrefix(FieldType, v))
-}
-
-// TypeHasSuffix applies the HasSuffix predicate on the "type" field.
-func TypeHasSuffix(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldHasSuffix(FieldType, v))
-}
-
-// TypeEqualFold applies the EqualFold predicate on the "type" field.
-func TypeEqualFold(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldEqualFold(FieldType, v))
-}
-
-// TypeContainsFold applies the ContainsFold predicate on the "type" field.
-func TypeContainsFold(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldContainsFold(FieldType, v))
-}
-
 // StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v string) predicate.CallSession {
+func StatusEQ(v Status) predicate.CallSession {
 	return predicate.CallSession(sql.FieldEQ(FieldStatus, v))
 }
 
 // StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v string) predicate.CallSession {
+func StatusNEQ(v Status) predicate.CallSession {
 	return predicate.CallSession(sql.FieldNEQ(FieldStatus, v))
 }
 
 // StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...string) predicate.CallSession {
+func StatusIn(vs ...Status) predicate.CallSession {
 	return predicate.CallSession(sql.FieldIn(FieldStatus, vs...))
 }
 
 // StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...string) predicate.CallSession {
+func StatusNotIn(vs ...Status) predicate.CallSession {
 	return predicate.CallSession(sql.FieldNotIn(FieldStatus, vs...))
-}
-
-// StatusGT applies the GT predicate on the "status" field.
-func StatusGT(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldGT(FieldStatus, v))
-}
-
-// StatusGTE applies the GTE predicate on the "status" field.
-func StatusGTE(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldGTE(FieldStatus, v))
-}
-
-// StatusLT applies the LT predicate on the "status" field.
-func StatusLT(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldLT(FieldStatus, v))
-}
-
-// StatusLTE applies the LTE predicate on the "status" field.
-func StatusLTE(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldLTE(FieldStatus, v))
-}
-
-// StatusContains applies the Contains predicate on the "status" field.
-func StatusContains(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldContains(FieldStatus, v))
-}
-
-// StatusHasPrefix applies the HasPrefix predicate on the "status" field.
-func StatusHasPrefix(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldHasPrefix(FieldStatus, v))
-}
-
-// StatusHasSuffix applies the HasSuffix predicate on the "status" field.
-func StatusHasSuffix(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldHasSuffix(FieldStatus, v))
-}
-
-// StatusEqualFold applies the EqualFold predicate on the "status" field.
-func StatusEqualFold(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldEqualFold(FieldStatus, v))
-}
-
-// StatusContainsFold applies the ContainsFold predicate on the "status" field.
-func StatusContainsFold(v string) predicate.CallSession {
-	return predicate.CallSession(sql.FieldContainsFold(FieldStatus, v))
 }
 
 // StartedByEQ applies the EQ predicate on the "started_by" field.

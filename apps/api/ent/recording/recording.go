@@ -3,6 +3,7 @@
 package recording
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -89,13 +90,36 @@ func ValidColumn(column string) bool {
 }
 
 var (
-	// StatusValidator is a validator for the "status" field. It is called by the builders before save.
-	StatusValidator func(string) error
 	// DefaultStartedAt holds the default value on creation for the "started_at" field.
 	DefaultStartedAt func() time.Time
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
+
+// Status defines the type for the "status" enum field.
+type Status string
+
+// Status values.
+const (
+	StatusStarting  Status = "starting"
+	StatusActive    Status = "active"
+	StatusCompleted Status = "completed"
+	StatusFailed    Status = "failed"
+)
+
+func (s Status) String() string {
+	return string(s)
+}
+
+// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
+func StatusValidator(s Status) error {
+	switch s {
+	case StatusStarting, StatusActive, StatusCompleted, StatusFailed:
+		return nil
+	default:
+		return fmt.Errorf("recording: invalid enum value for status field: %q", s)
+	}
+}
 
 // OrderOption defines the ordering options for the Recording queries.
 type OrderOption func(*sql.Selector)

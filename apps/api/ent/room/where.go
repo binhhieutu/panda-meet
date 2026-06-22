@@ -66,11 +66,6 @@ func Name(v string) predicate.Room {
 	return predicate.Room(sql.FieldEQ(FieldName, v))
 }
 
-// Type applies equality check predicate on the "type" field. It's identical to TypeEQ.
-func Type(v string) predicate.Room {
-	return predicate.Room(sql.FieldEQ(FieldType, v))
-}
-
 // CreatedBy applies equality check predicate on the "created_by" field. It's identical to CreatedByEQ.
 func CreatedBy(v uuid.UUID) predicate.Room {
 	return predicate.Room(sql.FieldEQ(FieldCreatedBy, v))
@@ -167,68 +162,23 @@ func NameContainsFold(v string) predicate.Room {
 }
 
 // TypeEQ applies the EQ predicate on the "type" field.
-func TypeEQ(v string) predicate.Room {
+func TypeEQ(v Type) predicate.Room {
 	return predicate.Room(sql.FieldEQ(FieldType, v))
 }
 
 // TypeNEQ applies the NEQ predicate on the "type" field.
-func TypeNEQ(v string) predicate.Room {
+func TypeNEQ(v Type) predicate.Room {
 	return predicate.Room(sql.FieldNEQ(FieldType, v))
 }
 
 // TypeIn applies the In predicate on the "type" field.
-func TypeIn(vs ...string) predicate.Room {
+func TypeIn(vs ...Type) predicate.Room {
 	return predicate.Room(sql.FieldIn(FieldType, vs...))
 }
 
 // TypeNotIn applies the NotIn predicate on the "type" field.
-func TypeNotIn(vs ...string) predicate.Room {
+func TypeNotIn(vs ...Type) predicate.Room {
 	return predicate.Room(sql.FieldNotIn(FieldType, vs...))
-}
-
-// TypeGT applies the GT predicate on the "type" field.
-func TypeGT(v string) predicate.Room {
-	return predicate.Room(sql.FieldGT(FieldType, v))
-}
-
-// TypeGTE applies the GTE predicate on the "type" field.
-func TypeGTE(v string) predicate.Room {
-	return predicate.Room(sql.FieldGTE(FieldType, v))
-}
-
-// TypeLT applies the LT predicate on the "type" field.
-func TypeLT(v string) predicate.Room {
-	return predicate.Room(sql.FieldLT(FieldType, v))
-}
-
-// TypeLTE applies the LTE predicate on the "type" field.
-func TypeLTE(v string) predicate.Room {
-	return predicate.Room(sql.FieldLTE(FieldType, v))
-}
-
-// TypeContains applies the Contains predicate on the "type" field.
-func TypeContains(v string) predicate.Room {
-	return predicate.Room(sql.FieldContains(FieldType, v))
-}
-
-// TypeHasPrefix applies the HasPrefix predicate on the "type" field.
-func TypeHasPrefix(v string) predicate.Room {
-	return predicate.Room(sql.FieldHasPrefix(FieldType, v))
-}
-
-// TypeHasSuffix applies the HasSuffix predicate on the "type" field.
-func TypeHasSuffix(v string) predicate.Room {
-	return predicate.Room(sql.FieldHasSuffix(FieldType, v))
-}
-
-// TypeEqualFold applies the EqualFold predicate on the "type" field.
-func TypeEqualFold(v string) predicate.Room {
-	return predicate.Room(sql.FieldEqualFold(FieldType, v))
-}
-
-// TypeContainsFold applies the ContainsFold predicate on the "type" field.
-func TypeContainsFold(v string) predicate.Room {
-	return predicate.Room(sql.FieldContainsFold(FieldType, v))
 }
 
 // CreatedByEQ applies the EQ predicate on the "created_by" field.

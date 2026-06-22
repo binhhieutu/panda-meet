@@ -66,11 +66,6 @@ func UserID(v uuid.UUID) predicate.RoomMember {
 	return predicate.RoomMember(sql.FieldEQ(FieldUserID, v))
 }
 
-// Role applies equality check predicate on the "role" field. It's identical to RoleEQ.
-func Role(v string) predicate.RoomMember {
-	return predicate.RoomMember(sql.FieldEQ(FieldRole, v))
-}
-
 // JoinedAt applies equality check predicate on the "joined_at" field. It's identical to JoinedAtEQ.
 func JoinedAt(v time.Time) predicate.RoomMember {
 	return predicate.RoomMember(sql.FieldEQ(FieldJoinedAt, v))
@@ -117,68 +112,23 @@ func UserIDNotIn(vs ...uuid.UUID) predicate.RoomMember {
 }
 
 // RoleEQ applies the EQ predicate on the "role" field.
-func RoleEQ(v string) predicate.RoomMember {
+func RoleEQ(v Role) predicate.RoomMember {
 	return predicate.RoomMember(sql.FieldEQ(FieldRole, v))
 }
 
 // RoleNEQ applies the NEQ predicate on the "role" field.
-func RoleNEQ(v string) predicate.RoomMember {
+func RoleNEQ(v Role) predicate.RoomMember {
 	return predicate.RoomMember(sql.FieldNEQ(FieldRole, v))
 }
 
 // RoleIn applies the In predicate on the "role" field.
-func RoleIn(vs ...string) predicate.RoomMember {
+func RoleIn(vs ...Role) predicate.RoomMember {
 	return predicate.RoomMember(sql.FieldIn(FieldRole, vs...))
 }
 
 // RoleNotIn applies the NotIn predicate on the "role" field.
-func RoleNotIn(vs ...string) predicate.RoomMember {
+func RoleNotIn(vs ...Role) predicate.RoomMember {
 	return predicate.RoomMember(sql.FieldNotIn(FieldRole, vs...))
-}
-
-// RoleGT applies the GT predicate on the "role" field.
-func RoleGT(v string) predicate.RoomMember {
-	return predicate.RoomMember(sql.FieldGT(FieldRole, v))
-}
-
-// RoleGTE applies the GTE predicate on the "role" field.
-func RoleGTE(v string) predicate.RoomMember {
-	return predicate.RoomMember(sql.FieldGTE(FieldRole, v))
-}
-
-// RoleLT applies the LT predicate on the "role" field.
-func RoleLT(v string) predicate.RoomMember {
-	return predicate.RoomMember(sql.FieldLT(FieldRole, v))
-}
-
-// RoleLTE applies the LTE predicate on the "role" field.
-func RoleLTE(v string) predicate.RoomMember {
-	return predicate.RoomMember(sql.FieldLTE(FieldRole, v))
-}
-
-// RoleContains applies the Contains predicate on the "role" field.
-func RoleContains(v string) predicate.RoomMember {
-	return predicate.RoomMember(sql.FieldContains(FieldRole, v))
-}
-
-// RoleHasPrefix applies the HasPrefix predicate on the "role" field.
-func RoleHasPrefix(v string) predicate.RoomMember {
-	return predicate.RoomMember(sql.FieldHasPrefix(FieldRole, v))
-}
-
-// RoleHasSuffix applies the HasSuffix predicate on the "role" field.
-func RoleHasSuffix(v string) predicate.RoomMember {
-	return predicate.RoomMember(sql.FieldHasSuffix(FieldRole, v))
-}
-
-// RoleEqualFold applies the EqualFold predicate on the "role" field.
-func RoleEqualFold(v string) predicate.RoomMember {
-	return predicate.RoomMember(sql.FieldEqualFold(FieldRole, v))
-}
-
-// RoleContainsFold applies the ContainsFold predicate on the "role" field.
-func RoleContainsFold(v string) predicate.RoomMember {
-	return predicate.RoomMember(sql.FieldContainsFold(FieldRole, v))
 }
 
 // JoinedAtEQ applies the EQ predicate on the "joined_at" field.
