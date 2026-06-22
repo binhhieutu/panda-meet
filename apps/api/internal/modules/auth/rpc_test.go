@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -158,6 +159,29 @@ func TestRPCMeRejectsMissingOrInvalidBearerToken(t *testing.T) {
 	}
 }
 
+func TestRPCMeRejectsAccessTokenWithMalformedUserID(t *testing.T) {
+	user := testUser()
+	tokenMaker := testTokenMaker(t)
+	token, err := tokenMaker.IssueAccessToken(platformauth.TokenSubject{
+		UserID:      "not-a-uuid",
+		WorkspaceID: user.WorkspaceID.String(),
+		Email:       user.Email,
+	}, time.Minute)
+	if err != nil {
+		t.Fatalf("IssueAccessToken() error = %v", err)
+	}
+	service := &fakeAuthService{user: user}
+	client := newAuthRPCClient(t, service, tokenMaker)
+	req := connect.NewRequest(&meetv1.MeRequest{})
+	req.Header().Set("Authorization", "Bearer "+token)
+
+	_, err = client.Me(context.Background(), req)
+	assertRPCCode(t, err, connect.CodeUnauthenticated, "Me()")
+	if service.meCalls != 0 {
+		t.Fatalf("me calls = %d, want 0", service.meCalls)
+	}
+}
+
 func TestRPCMapsAuthErrors(t *testing.T) {
 	cases := []struct {
 		name string
@@ -168,7 +192,7 @@ func TestRPCMapsAuthErrors(t *testing.T) {
 		{name: "invalid refresh", err: ErrInvalidRefreshToken, code: connect.CodeUnauthenticated},
 		{name: "unauthorized", err: ErrUnauthorized, code: connect.CodeUnauthenticated},
 		{name: "not found", err: ErrUserNotFound, code: connect.CodeNotFound},
-		{name: "internal", err: errors.New("boom"), code: connect.CodeInternal},
+		{name: "internal", err: errors.New("boom-secret"), code: connect.CodeInternal},
 	}
 
 	for _, tt := range cases {
@@ -177,6 +201,9 @@ func TestRPCMapsAuthErrors(t *testing.T) {
 
 			_, err := client.RefreshToken(context.Background(), connect.NewRequest(&meetv1.RefreshTokenRequest{RefreshToken: "old"}))
 			assertRPCCode(t, err, tt.code, "RefreshToken()")
+			if strings.Contains(err.Error(), "boom-secret") {
+				t.Fatalf("RefreshToken() error = %q, want internal text redacted", err.Error())
+			}
 		})
 	}
 }

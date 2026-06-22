@@ -118,6 +118,6 @@ func mapRPCError(err error) error {
 	case errors.Is(err, errBadRequest):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	default:
-		return connect.NewError(connect.CodeInternal, err)
+		return connect.NewError(connect.CodeInternal, errors.New("internal error"))
 	}
 }
