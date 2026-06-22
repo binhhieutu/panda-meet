@@ -1082,7 +1082,8 @@ $rpcLogin = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.AuthServ
   email = "alice@panda.test"
   password = "PandaMeet123!"
 } | ConvertTo-Json)
-Assert-NonEmpty $rpcLogin.accessToken "connectrpc access token"
+Assert-NonEmpty $rpcLogin.session.accessToken "connectrpc access token"
+Assert-NonEmpty $rpcLogin.session.refreshToken "connectrpc refresh token"
 ```
 
 Use the script's existing assertion helper style.
