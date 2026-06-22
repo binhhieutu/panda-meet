@@ -50,7 +50,7 @@ func TestInitialMigrationDefinesPostgresColumnTypes(t *testing.T) {
 
 	for table, columns := range map[string][]string{
 		"workspaces":        {"created_at TIMESTAMPTZ NOT NULL"},
-		"users":             {"created_at TIMESTAMPTZ NOT NULL"},
+		"users":             {"is_active BOOLEAN NOT NULL DEFAULT true", "created_at TIMESTAMPTZ NOT NULL"},
 		"refresh_tokens":    {"expires_at TIMESTAMPTZ NOT NULL", "revoked_at TIMESTAMPTZ NULL", "created_at TIMESTAMPTZ NOT NULL"},
 		"rooms":             {"created_at TIMESTAMPTZ NOT NULL"},
 		"room_members":      {"joined_at TIMESTAMPTZ NOT NULL"},

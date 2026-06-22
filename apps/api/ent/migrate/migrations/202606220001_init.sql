@@ -14,6 +14,7 @@ CREATE TABLE users (
     display_name TEXT NOT NULL,
     avatar_url TEXT NULL,
     role TEXT NOT NULL DEFAULT 'member',
+    is_active BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ NOT NULL,
     workspace_id UUID NOT NULL,
     CONSTRAINT users_workspaces_users FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE NO ACTION,

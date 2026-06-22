@@ -25,6 +25,7 @@ func (User) Fields() []ent.Field {
 		field.String("display_name").NotEmpty(),
 		field.String("avatar_url").Optional().Nillable(),
 		field.Enum("role").Values("owner", "admin", "member").Default("member"),
+		field.Bool("is_active").Default(true),
 		field.Time("created_at").Default(time.Now).Immutable(),
 	}
 }
