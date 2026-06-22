@@ -21,7 +21,7 @@ func (User) Fields() []ent.Field {
 		field.UUID("id", uuid.UUID{}).Default(uuid.New).Immutable(),
 		field.UUID("workspace_id", uuid.UUID{}),
 		field.String("email").NotEmpty(),
-		field.String("password_hash").NotEmpty(),
+		field.String("password_hash").NotEmpty().Sensitive(),
 		field.String("display_name").NotEmpty(),
 		field.String("avatar_url").Optional().Nillable(),
 		field.Enum("role").Values("owner", "admin", "member").Default("member"),

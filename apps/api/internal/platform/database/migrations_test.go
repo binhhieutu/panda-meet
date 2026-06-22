@@ -102,6 +102,7 @@ func TestAtlasConfigDefinesRunnableEntExternalSchema(t *testing.T) {
 	hcl := readAPIFile(t, "atlas.hcl")
 
 	for _, fragment := range []string{
+		`"-mod=readonly"`,
 		`"entgo.io/ent/cmd/ent"`,
 		`"schema"`,
 		`"--dialect"`,
@@ -115,7 +116,7 @@ func TestAtlasConfigDefinesRunnableEntExternalSchema(t *testing.T) {
 		requireSQLFragment(t, hcl, fragment)
 	}
 
-	requireOrderedFragments(t, hcl, `"schema"`, `"--dialect"`, `"postgres"`, `"--version"`, `"16"`, `"./ent/schema"`)
+	requireOrderedFragments(t, hcl, `"-mod=readonly"`, `"entgo.io/ent/cmd/ent"`, `"schema"`, `"--dialect"`, `"postgres"`, `"--version"`, `"16"`, `"./ent/schema"`)
 }
 
 func readInitialMigration(t *testing.T) string {

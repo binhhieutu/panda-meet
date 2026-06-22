@@ -2,7 +2,7 @@ data "external_schema" "ent" {
   program = [
     "go",
     "run",
-    "-mod=mod",
+    "-mod=readonly",
     "entgo.io/ent/cmd/ent",
     "schema",
     "--dialect",

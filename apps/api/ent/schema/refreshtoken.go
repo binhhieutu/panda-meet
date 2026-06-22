@@ -17,7 +17,7 @@ func (RefreshToken) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("id", uuid.UUID{}).Default(uuid.New).Immutable(),
 		field.UUID("user_id", uuid.UUID{}),
-		field.String("token_hash").NotEmpty().Unique(),
+		field.String("token_hash").NotEmpty().Unique().Sensitive(),
 		field.Time("expires_at"),
 		field.Time("revoked_at").Optional().Nillable(),
 		field.UUID("replaced_by_token_id", uuid.UUID{}).Optional().Nillable(),
