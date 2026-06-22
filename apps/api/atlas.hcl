@@ -5,6 +5,10 @@ data "external_schema" "ent" {
     "-mod=mod",
     "entgo.io/ent/cmd/ent",
     "schema",
+    "--dialect",
+    "postgres",
+    "--version",
+    "16",
     "./ent/schema",
   ]
 }

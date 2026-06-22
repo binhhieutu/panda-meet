@@ -33,8 +33,8 @@ CREATE TABLE refresh_tokens (
     CONSTRAINT refresh_tokens_users_refresh_tokens FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE NO ACTION
 );
 
-CREATE UNIQUE INDEX refresh_tokens_token_hash ON refresh_tokens (token_hash);
-CREATE UNIQUE INDEX refresh_tokens_replaced_by_token_id ON refresh_tokens (replaced_by_token_id) WHERE replaced_by_token_id IS NOT NULL;
+CREATE UNIQUE INDEX refresh_tokens_token_hash_key ON refresh_tokens (token_hash);
+CREATE UNIQUE INDEX refresh_tokens_replaced_by_token_id_key ON refresh_tokens (replaced_by_token_id);
 
 CREATE TABLE rooms (
     id UUID PRIMARY KEY,
@@ -111,7 +111,7 @@ CREATE TABLE recordings (
     object_key TEXT NULL,
     started_at TIMESTAMPTZ NOT NULL,
     ended_at TIMESTAMPTZ NULL,
-    duration_seconds INTEGER NULL,
+    duration_seconds BIGINT NULL,
     call_session_id UUID NOT NULL,
     started_by UUID NOT NULL,
     workspace_id UUID NOT NULL,
@@ -120,4 +120,4 @@ CREATE TABLE recordings (
     CONSTRAINT recordings_workspaces_recordings FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE NO ACTION
 );
 
-CREATE UNIQUE INDEX recordings_egress_id ON recordings (egress_id) WHERE egress_id IS NOT NULL;
+CREATE UNIQUE INDEX recordings_egress_id_key ON recordings (egress_id);
