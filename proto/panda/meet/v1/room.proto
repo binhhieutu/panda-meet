@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package panda.meet.v1;
+
+option go_package = "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1;meetv1";
+
+import "panda/meet/v1/common.proto";
+
+service RoomService {
+  rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
+  rpc CreateDirectRoom(CreateDirectRoomRequest) returns (Room);
+  rpc CreateGroupRoom(CreateGroupRoomRequest) returns (Room);
+  rpc GetRoom(GetRoomRequest) returns (Room);
+}
+
+message ListRoomsRequest {}
+
+message ListRoomsResponse {
+  repeated Room rooms = 1;
+}
+
+message CreateDirectRoomRequest {
+  string peer_user_id = 1;
+}
+
+message CreateGroupRoomRequest {
+  string name = 1;
+  repeated string member_user_ids = 2;
+}
+
+message GetRoomRequest {
+  string room_id = 1;
+}

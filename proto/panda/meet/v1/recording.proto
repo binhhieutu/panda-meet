@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package panda.meet.v1;
+
+option go_package = "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1;meetv1";
+
+import "panda/meet/v1/common.proto";
+
+service RecordingService {
+  rpc StartRecording(StartRecordingRequest) returns (Recording);
+  rpc StopRecording(StopRecordingRequest) returns (Recording);
+  rpc ListRecordings(ListRecordingsRequest) returns (ListRecordingsResponse);
+  rpc GetRecordingPlaybackUrl(GetRecordingPlaybackUrlRequest) returns (GetRecordingPlaybackUrlResponse);
+}
+
+message StartRecordingRequest {
+  string call_session_id = 1;
+}
+
+message StopRecordingRequest {
+  string recording_id = 1;
+}
+
+message ListRecordingsRequest {
+  string call_session_id = 1;
+}
+
+message ListRecordingsResponse {
+  repeated Recording recordings = 1;
+}
+
+message GetRecordingPlaybackUrlRequest {
+  string recording_id = 1;
+}
+
+message GetRecordingPlaybackUrlResponse {
+  string url = 1;
+}

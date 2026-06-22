@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package panda.meet.v1;
+
+option go_package = "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1;meetv1";
+
+import "panda/meet/v1/common.proto";
+
+service CallService {
+  rpc StartDirectCall(StartDirectCallRequest) returns (JoinCallResponse);
+  rpc StartGroupCall(StartGroupCallRequest) returns (JoinCallResponse);
+  rpc JoinCall(JoinCallRequest) returns (JoinCallResponse);
+  rpc EndCall(EndCallRequest) returns (EndCallResponse);
+}
+
+message StartDirectCallRequest {
+  string peer_user_id = 1;
+}
+
+message StartGroupCallRequest {
+  string room_id = 1;
+}
+
+message JoinCallRequest {
+  string call_session_id = 1;
+}
+
+message JoinCallResponse {
+  CallSession call = 1;
+  LiveKitJoin livekit = 2;
+}
+
+message LiveKitJoin {
+  string room_name = 1;
+  string participant_identity = 2;
+  string token = 3;
+  string url = 4;
+}
+
+message EndCallRequest {
+  string call_session_id = 1;
+}
+
+message EndCallResponse {
+  CallSession call = 1;
+}

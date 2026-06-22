@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package panda.meet.v1;
+
+option go_package = "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1;meetv1";
+
+import "panda/meet/v1/common.proto";
+
+service AuthService {
+  rpc Login(LoginRequest) returns (Session);
+  rpc RefreshToken(RefreshTokenRequest) returns (Session);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc Me(MeRequest) returns (User);
+}
+
+message LoginRequest {
+  string workspace_id = 1;
+  string email = 2;
+  string password = 3;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+message LogoutResponse {}
+
+message MeRequest {}
+
+message Session {
+  string access_token = 1;
+  string refresh_token = 2;
+  User user = 3;
+}

@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package panda.meet.v1;
+
+option go_package = "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1;meetv1";
+
+import "panda/meet/v1/common.proto";
+
+service ChatService {
+  rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse);
+  rpc SendMessage(SendMessageRequest) returns (ChatMessage);
+}
+
+message ListMessagesRequest {
+  string room_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListMessagesResponse {
+  repeated ChatMessage messages = 1;
+  string next_page_token = 2;
+}
+
+message SendMessageRequest {
+  string room_id = 1;
+  string body = 2;
+}

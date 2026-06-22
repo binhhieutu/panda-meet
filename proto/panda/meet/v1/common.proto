@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package panda.meet.v1;
+
+option go_package = "github.com/binhhieutu/panda-meet/apps/api/gen/panda/meet/v1;meetv1";
+
+import "google/protobuf/timestamp.proto";
+
+message User {
+  string id = 1;
+  string workspace_id = 2;
+  string email = 3;
+  string display_name = 4;
+  string avatar_url = 5;
+  string role = 6;
+  bool active = 7;
+}
+
+message Member {
+  User user = 1;
+  string presence = 2;
+}
+
+enum RoomType {
+  ROOM_TYPE_UNSPECIFIED = 0;
+  ROOM_TYPE_DIRECT = 1;
+  ROOM_TYPE_GROUP = 2;
+}
+
+message Room {
+  string id = 1;
+  string workspace_id = 2;
+  string name = 3;
+  RoomType type = 4;
+  string created_by = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message ChatMessage {
+  string id = 1;
+  string workspace_id = 2;
+  string room_id = 3;
+  string sender_id = 4;
+  string body = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+enum CallStatus {
+  CALL_STATUS_UNSPECIFIED = 0;
+  CALL_STATUS_ACTIVE = 1;
+  CALL_STATUS_ENDED = 2;
+}
+
+message CallSession {
+  string id = 1;
+  string workspace_id = 2;
+  string room_id = 3;
+  string livekit_room_name = 4;
+  RoomType type = 5;
+  CallStatus status = 6;
+  string started_by = 7;
+  google.protobuf.Timestamp started_at = 8;
+  google.protobuf.Timestamp ended_at = 9;
+}
+
+enum RecordingStatus {
+  RECORDING_STATUS_UNSPECIFIED = 0;
+  RECORDING_STATUS_STARTING = 1;
+  RECORDING_STATUS_ACTIVE = 2;
+  RECORDING_STATUS_COMPLETED = 3;
+  RECORDING_STATUS_FAILED = 4;
+}
+
+message Recording {
+  string id = 1;
+  string workspace_id = 2;
+  string call_session_id = 3;
+  string egress_id = 4;
+  RecordingStatus status = 5;
+  string object_key = 6;
+  string started_by = 7;
+  google.protobuf.Timestamp started_at = 8;
+  google.protobuf.Timestamp ended_at = 9;
+  int64 duration_seconds = 10;
+}
