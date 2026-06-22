@@ -27,16 +27,13 @@ func newEntRepositoryTest(t *testing.T) (*EntRepository, sqlmock.Sqlmock, func()
 	return NewEntRepository(client), mock, cleanup
 }
 
-func expectUserRows() *sqlmock.Rows {
+func expectMemberUserRows() *sqlmock.Rows {
 	return sqlmock.NewRows([]string{
 		"id",
 		"workspace_id",
 		"email",
-		"password_hash",
 		"display_name",
-		"avatar_url",
 		"role",
 		"is_active",
-		"created_at",
 	})
 }

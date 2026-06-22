@@ -23,6 +23,14 @@ func NewEntRepository(client *ent.Client) *EntRepository {
 func (r *EntRepository) ListMembers(ctx context.Context, workspaceID uuid.UUID) ([]Member, error) {
 	users, err := r.client.User.Query().
 		Where(entuser.WorkspaceID(workspaceID), entuser.IsActive(true)).
+		Select(
+			entuser.FieldID,
+			entuser.FieldWorkspaceID,
+			entuser.FieldEmail,
+			entuser.FieldDisplayName,
+			entuser.FieldRole,
+			entuser.FieldIsActive,
+		).
 		Order(entuser.ByDisplayName(entsql.OrderAsc()), entuser.ByEmail(entsql.OrderAsc())).
 		All(ctx)
 	if err != nil {

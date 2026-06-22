@@ -14,11 +14,11 @@ func TestEntRepositoryListMembersMapsActiveWorkspaceUsers(t *testing.T) {
 	aliceID := uuid.New()
 	bobID := uuid.New()
 
-	mock.ExpectQuery(`SELECT (.+) FROM "users" WHERE .*"workspace_id".* AND .*"is_active".* ORDER BY .*"display_name".*, .*"email"`).
+	mock.ExpectQuery(`SELECT "users"\."id", "users"\."workspace_id", "users"\."email", "users"\."display_name", "users"\."role", "users"\."is_active" FROM "users" WHERE .*"workspace_id".* AND "users"\."is_active" ORDER BY .*"display_name".*, .*"email"`).
 		WithArgs(workspaceID).
-		WillReturnRows(expectUserRows().
-			AddRow(aliceID, workspaceID, "alice@panda.test", "hash-a", "Alice Panda", nil, "owner", true, entTestNow).
-			AddRow(bobID, workspaceID, "bob@panda.test", "hash-b", "Bob Panda", nil, "member", true, entTestNow))
+		WillReturnRows(expectMemberUserRows().
+			AddRow(aliceID, workspaceID, "alice@panda.test", "Alice Panda", "owner", true).
+			AddRow(bobID, workspaceID, "bob@panda.test", "Bob Panda", "member", true))
 
 	got, err := repo.ListMembers(context.Background(), workspaceID)
 	if err != nil {
