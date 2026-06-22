@@ -11,7 +11,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: local-dev-secret-change-me-32-chars
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -25,7 +25,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d panda_meet"]
       interval: 5s
@@ -37,7 +37,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -45,12 +45,12 @@ services:
       retries: 10
 
   openobserve:
-    image: public.ecr.aws/zinclabs/openobserve:latest
+    image: public.ecr.aws/zinclabs/openobserve:v0.90.3
     environment:
       ZO_ROOT_USER_EMAIL: admin@panda.local
       ZO_ROOT_USER_PASSWORD: PandaMeet123!
     ports:
-      - "5080:5080"
+      - "127.0.0.1:5080:5080"
     volumes:
       - panda_openobserve:/data
 
