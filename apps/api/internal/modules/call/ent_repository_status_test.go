@@ -31,6 +31,30 @@ func TestEntRepositoryGetActiveCallForMemberMapsAccessibleEndedCall(t *testing.T
 	}
 }
 
+func TestEntRepositoryGetCallForMemberAllowsAccessibleEndedCall(t *testing.T) {
+	repo, mock, cleanup := newCallEntRepositoryTest(t)
+	defer cleanup()
+	workspaceID := uuid.New()
+	roomID := uuid.New()
+	callID := uuid.New()
+	userID := uuid.New()
+	endedAt := entCallTestNow.Add(15)
+
+	expectAccessibleCallQuery(mock, workspaceID, callID, userID).
+		WillReturnRows(expectCallSessionRows().AddRow(callID, workspaceID, roomID, liveKitRoomName(workspaceID, callID), "group", "ended", userID, entCallTestNow, endedAt))
+
+	got, err := repo.GetCallForMember(context.Background(), workspaceID, callID, userID)
+	if err != nil {
+		t.Fatalf("GetCallForMember() error = %v", err)
+	}
+	if got.ID != callID || got.Status != CallStatusEnded || got.EndedAt == nil || !got.EndedAt.Equal(endedAt) {
+		t.Fatalf("GetCallForMember() = %#v, want ended visible call", got)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("sql mock expectations: %v", err)
+	}
+}
+
 func TestEntRepositoryEndCallMapsAccessibleEndedCall(t *testing.T) {
 	repo, mock, cleanup := newCallEntRepositoryTest(t)
 	defer cleanup()

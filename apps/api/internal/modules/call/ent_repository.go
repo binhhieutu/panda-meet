@@ -64,6 +64,15 @@ func (r *EntRepository) GetActiveCallForMember(ctx context.Context, workspaceID,
 	return mapEntCallSession(session), nil
 }
 
+// GetCallForMember loads a workspace call visible to a room member, including ended calls.
+func (r *EntRepository) GetCallForMember(ctx context.Context, workspaceID, callID, userID uuid.UUID) (CallSession, error) {
+	session, err := loadAccessibleCallForMember(ctx, r.client, workspaceID, callID, userID)
+	if err != nil {
+		return CallSession{}, err
+	}
+	return mapEntCallSession(session), nil
+}
+
 // JoinCall marks the caller participant row as joined for an accessible call.
 func (r *EntRepository) JoinCall(ctx context.Context, input JoinCallInput) (CallSession, error) {
 	tx, err := r.client.Tx(ctx)
