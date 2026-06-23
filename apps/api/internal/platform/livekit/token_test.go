@@ -32,9 +32,11 @@ func TestNewTokenIssuerRejectsMissingConfig(t *testing.T) {
 }
 
 func TestIssueJoinTokenReturnsLiveKitJoinToken(t *testing.T) {
-	issuer, err := NewTokenIssuer(validIssuerConfig(), func() time.Time {
-		return time.Unix(1000, 0).UTC()
-	})
+	issuedAt := time.Date(2026, time.January, 1, 2, 3, 4, 0, time.UTC)
+	tokenTTL := 100 * 365 * 24 * time.Hour
+	config := validIssuerConfig()
+	config.TokenTTL = tokenTTL
+	issuer, err := NewTokenIssuer(config, func() time.Time { return issuedAt })
 	if err != nil {
 		t.Fatalf("NewTokenIssuer() error = %v", err)
 	}
@@ -64,6 +66,9 @@ func TestIssueJoinTokenReturnsLiveKitJoinToken(t *testing.T) {
 	if claims.Subject != "user-123" {
 		t.Fatalf("Subject = %q, want user-123", claims.Subject)
 	}
+	assertTimeClaim(t, "IssuedAt", claims.IssuedAt, issuedAt)
+	assertTimeClaim(t, "NotBefore", claims.NotBefore, issuedAt)
+	assertTimeClaim(t, "ExpiresAt", claims.ExpiresAt, issuedAt.Add(tokenTTL))
 	if grants.Identity != "user-123" {
 		t.Fatalf("Identity = %q, want user-123", grants.Identity)
 	}
@@ -127,4 +132,14 @@ func verifyToken(t *testing.T, raw string) (*jwt.RegisteredClaims, *lkauth.Claim
 		t.Fatalf("APIKey = %q, want %q", verifier.APIKey(), testAPIKey)
 	}
 	return claims, grants
+}
+
+func assertTimeClaim(t *testing.T, name string, got *jwt.NumericDate, want time.Time) {
+	t.Helper()
+	if got == nil {
+		t.Fatalf("%s = nil, want %s", name, want.Format(time.RFC3339))
+	}
+	if !got.Time.Equal(want) {
+		t.Fatalf("%s = %s, want %s", name, got.Time.Format(time.RFC3339), want.Format(time.RFC3339))
+	}
 }

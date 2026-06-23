@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	lkauth "github.com/livekit/protocol/auth"
 )
 
@@ -27,6 +28,11 @@ type JoinToken struct {
 type TokenIssuer struct {
 	config Config
 	now    func() time.Time
+}
+
+type tokenClaims struct {
+	jwt.RegisteredClaims
+	lkauth.ClaimGrants
 }
 
 // NewTokenIssuer validates LiveKit settings and returns a token issuer.
@@ -64,16 +70,27 @@ func (i *TokenIssuer) IssueJoinToken(input JoinTokenInput) (JoinToken, error) {
 	}
 
 	allow := true
-	token, err := lkauth.NewAccessToken(i.config.APIKey, i.config.APISecret).
-		SetIdentity(identity).
-		SetValidFor(i.config.TokenTTL).
-		SetVideoGrant(&lkauth.VideoGrant{
-			RoomJoin:     true,
-			Room:         roomName,
-			CanPublish:   &allow,
-			CanSubscribe: &allow,
-		}).
-		ToJWT()
+	issuedAt := i.now().UTC()
+	claims := tokenClaims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    i.config.APIKey,
+			Subject:   identity,
+			IssuedAt:  jwt.NewNumericDate(issuedAt),
+			NotBefore: jwt.NewNumericDate(issuedAt),
+			ExpiresAt: jwt.NewNumericDate(issuedAt.Add(i.config.TokenTTL)),
+		},
+		ClaimGrants: lkauth.ClaimGrants{
+			Identity: identity,
+			Video: &lkauth.VideoGrant{
+				RoomJoin:     true,
+				Room:         roomName,
+				CanPublish:   &allow,
+				CanSubscribe: &allow,
+			},
+		},
+	}
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).
+		SignedString([]byte(i.config.APISecret))
 	if err != nil {
 		return JoinToken{}, fmt.Errorf("issue livekit join token: %w", err)
 	}
