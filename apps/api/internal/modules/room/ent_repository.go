@@ -2,12 +2,13 @@ package room
 
 import (
 	"context"
-	"sort"
+	"database/sql"
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/binhhieutu/panda-meet/apps/api/ent"
 	entroom "github.com/binhhieutu/panda-meet/apps/api/ent/room"
 	entroommember "github.com/binhhieutu/panda-meet/apps/api/ent/roommember"
+	entuser "github.com/binhhieutu/panda-meet/apps/api/ent/user"
 	"github.com/google/uuid"
 )
 
@@ -52,7 +53,7 @@ func (r *EntRepository) GetRoomForMember(ctx context.Context, workspaceID, roomI
 
 // EnsureDirectRoom returns an existing direct room or creates one for both users.
 func (r *EntRepository) EnsureDirectRoom(ctx context.Context, workspaceID, userID, peerID uuid.UUID) (Room, error) {
-	tx, err := r.client.Tx(ctx)
+	tx, err := beginSerializableTx(ctx, r.client)
 	if err != nil {
 		return Room{}, err
 	}
@@ -62,6 +63,9 @@ func (r *EntRepository) EnsureDirectRoom(ctx context.Context, workspaceID, userI
 			_ = tx.Rollback()
 		}
 	}()
+	if err := validateWorkspaceUsers(ctx, tx.Client(), workspaceID, userID, peerID); err != nil {
+		return Room{}, err
+	}
 
 	room, err := directRoomQuery(tx.Client(), workspaceID, userID, peerID).First(ctx)
 	if err == nil {
@@ -101,6 +105,9 @@ func (r *EntRepository) CreateGroupRoom(ctx context.Context, input CreateGroupRo
 			_ = tx.Rollback()
 		}
 	}()
+	if err := validateWorkspaceUsers(ctx, tx.Client(), input.WorkspaceID, append([]uuid.UUID{input.CreatorUserID}, input.MemberUserIDs...)...); err != nil {
+		return Room{}, err
+	}
 
 	room, err := createRoom(ctx, tx.Client(), input.WorkspaceID, input.CreatorUserID, input.Name, entroom.TypeGroup)
 	if err != nil {
@@ -134,13 +141,37 @@ func directRoomQuery(client *ent.Client, workspaceID, userID, peerID uuid.UUID) 
 		Order(entroom.ByCreatedAt(entsql.OrderAsc()), entroom.ByID(entsql.OrderAsc()))
 }
 
+func beginSerializableTx(ctx context.Context, client *ent.Client) (*ent.Tx, error) {
+	return client.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
+}
+
+func validateWorkspaceUsers(ctx context.Context, client *ent.Client, workspaceID uuid.UUID, userIDs ...uuid.UUID) error {
+	userIDs = uniqueUUIDs(userIDs)
+	count, err := client.User.Query().Where(entuser.WorkspaceID(workspaceID), entuser.IDIn(userIDs...)).Count(ctx)
+	if err != nil {
+		return err
+	}
+	if count != len(userIDs) {
+		return ErrForbidden
+	}
+	return nil
+}
+
+func uniqueUUIDs(values []uuid.UUID) []uuid.UUID {
+	seen := make(map[uuid.UUID]struct{}, len(values))
+	unique := make([]uuid.UUID, 0, len(values))
+	for _, value := range values {
+		if _, ok := seen[value]; ok {
+			continue
+		}
+		seen[value] = struct{}{}
+		unique = append(unique, value)
+	}
+	return unique
+}
+
 func createRoom(ctx context.Context, client *ent.Client, workspaceID, creatorID uuid.UUID, name string, roomType entroom.Type) (*ent.Room, error) {
-	return client.Room.Create().
-		SetWorkspaceID(workspaceID).
-		SetName(name).
-		SetType(roomType).
-		SetCreatedBy(creatorID).
-		Save(ctx)
+	return client.Room.Create().SetWorkspaceID(workspaceID).SetName(name).SetType(roomType).SetCreatedBy(creatorID).Save(ctx)
 }
 
 func createRoomMembers(ctx context.Context, client *ent.Client, roomID, ownerID uuid.UUID, memberIDs []uuid.UUID) error {
@@ -157,18 +188,13 @@ func createRoomMembers(ctx context.Context, client *ent.Client, roomID, ownerID 
 }
 
 func mapEntRoom(room *ent.Room) Room {
-	return Room{
-		ID:          room.ID,
-		WorkspaceID: room.WorkspaceID,
-		Name:        room.Name,
-		Type:        string(room.Type),
-		CreatedBy:   room.CreatedBy,
-		CreatedAt:   room.CreatedAt,
-	}
+	return Room{ID: room.ID, WorkspaceID: room.WorkspaceID, Name: room.Name, Type: string(room.Type), CreatedBy: room.CreatedBy, CreatedAt: room.CreatedAt}
 }
 
 func directRoomName(userID, peerID uuid.UUID) string {
-	parts := []string{userID.String(), peerID.String()}
-	sort.Strings(parts)
-	return "direct:" + parts[0] + ":" + parts[1]
+	left, right := userID.String(), peerID.String()
+	if right < left {
+		left, right = right, left
+	}
+	return "direct:" + left + ":" + right
 }

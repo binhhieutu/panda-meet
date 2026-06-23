@@ -59,6 +59,7 @@ func TestEntRepositoryCreateGroupRoomCreatesRoomAndMembersInTransaction(t *testi
 	workspaceID := uuid.New()
 	creatorID := uuid.New()
 	peerID := uuid.New()
+	roomIDArg := &capturedUUIDArg{}
 	input := CreateGroupRoomInput{
 		WorkspaceID:   workspaceID,
 		CreatorUserID: creatorID,
@@ -67,14 +68,17 @@ func TestEntRepositoryCreateGroupRoomCreatesRoomAndMembersInTransaction(t *testi
 	}
 
 	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT COUNT\("users"\."id"\) FROM "users" WHERE .*"workspace_id".* AND "users"\."id" IN`).
+		WithArgs(workspaceID, creatorID, peerID).
+		WillReturnRows(expectCountRows(2))
 	mock.ExpectExec(`INSERT INTO "rooms"`).
-		WithArgs(input.Name, sqlmock.AnyArg(), sqlmock.AnyArg(), workspaceID, creatorID, sqlmock.AnyArg()).
+		WithArgs(input.Name, "group", sqlmock.AnyArg(), workspaceID, creatorID, roomIDArg).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(`INSERT INTO "room_members"`).
-		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), creatorID, sqlmock.AnyArg()).
+		WithArgs("owner", sqlmock.AnyArg(), roomIDArg, creatorID, sqlmock.AnyArg()).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(`INSERT INTO "room_members"`).
-		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), peerID, sqlmock.AnyArg()).
+		WithArgs("member", sqlmock.AnyArg(), roomIDArg, peerID, sqlmock.AnyArg()).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
@@ -85,6 +89,55 @@ func TestEntRepositoryCreateGroupRoomCreatesRoomAndMembersInTransaction(t *testi
 	if got.ID == uuid.Nil || got.WorkspaceID != workspaceID || got.Name != input.Name || got.Type != RoomTypeGroup ||
 		got.CreatedBy != creatorID || got.CreatedAt.IsZero() {
 		t.Fatalf("CreateGroupRoom() = %#v, want created group room projection", got)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("sql mock expectations: %v", err)
+	}
+}
+
+func TestEntRepositoryCreateGroupRoomRejectsCrossWorkspaceMember(t *testing.T) {
+	repo, mock, cleanup := newRoomEntRepositoryTest(t)
+	defer cleanup()
+	workspaceID := uuid.New()
+	creatorID := uuid.New()
+	peerID := uuid.New()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT COUNT\("users"\."id"\) FROM "users" WHERE .*"workspace_id".* AND "users"\."id" IN`).
+		WithArgs(workspaceID, creatorID, peerID).
+		WillReturnRows(expectCountRows(1))
+	mock.ExpectRollback()
+
+	_, err := repo.CreateGroupRoom(context.Background(), CreateGroupRoomInput{
+		WorkspaceID:   workspaceID,
+		CreatorUserID: creatorID,
+		Name:          "Launch",
+		MemberUserIDs: []uuid.UUID{creatorID, peerID},
+	})
+	if !errors.Is(err, ErrForbidden) {
+		t.Fatalf("CreateGroupRoom() error = %v, want %v", err, ErrForbidden)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("sql mock expectations: %v", err)
+	}
+}
+
+func TestEntRepositoryEnsureDirectRoomRejectsCrossWorkspacePeer(t *testing.T) {
+	repo, mock, cleanup := newRoomEntRepositoryTest(t)
+	defer cleanup()
+	workspaceID := uuid.New()
+	callerID := uuid.New()
+	peerID := uuid.New()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT COUNT\("users"\."id"\) FROM "users" WHERE .*"workspace_id".* AND "users"\."id" IN`).
+		WithArgs(workspaceID, callerID, peerID).
+		WillReturnRows(expectCountRows(1))
+	mock.ExpectRollback()
+
+	_, err := repo.EnsureDirectRoom(context.Background(), workspaceID, callerID, peerID)
+	if !errors.Is(err, ErrForbidden) {
+		t.Fatalf("EnsureDirectRoom() error = %v, want %v", err, ErrForbidden)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("sql mock expectations: %v", err)
