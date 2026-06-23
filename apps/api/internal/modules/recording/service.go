@@ -99,17 +99,19 @@ func (s *Service) StartRecording(ctx context.Context, workspaceID, callID, userI
 	})
 	if err != nil {
 		_ = s.repository.MarkFailed(ctx, MarkRecordingFailedInput{WorkspaceID: workspaceID, RecordingID: recordingID, EndedAt: startedAt})
-		return Recording{}, err
+		return Recording{}, ErrRecordingStartFailed
 	}
 	egressID := strings.TrimSpace(result.EgressID)
 	if egressID == "" {
 		_ = s.repository.MarkFailed(ctx, MarkRecordingFailedInput{WorkspaceID: workspaceID, RecordingID: recordingID, EndedAt: s.now().UTC()})
-		return Recording{}, ErrInvalidArgument
+		return Recording{}, ErrRecordingStartFailed
 	}
 	recording, err := s.repository.MarkActive(ctx, MarkRecordingActiveInput{
 		WorkspaceID: workspaceID, RecordingID: recordingID, EgressID: egressID, ActivatedAt: s.now().UTC(),
 	})
 	if err != nil {
+		_ = s.egress.StopRecording(ctx, egressID)
+		_ = s.repository.MarkFailed(ctx, MarkRecordingFailedInput{WorkspaceID: workspaceID, RecordingID: recordingID, EndedAt: s.now().UTC()})
 		return Recording{}, mapRecordingError(err)
 	}
 	return recording, nil
@@ -124,9 +126,12 @@ func (s *Service) StopRecording(ctx context.Context, workspaceID, recordingID, u
 	if err != nil {
 		return Recording{}, mapRecordingError(err)
 	}
+	if recording.Status != RecordingStatusActive {
+		return Recording{}, ErrRecordingNotActive
+	}
 	if egressID := strings.TrimSpace(optionalString(recording.EgressID)); egressID != "" {
 		if err := s.egress.StopRecording(ctx, egressID); err != nil {
-			return Recording{}, err
+			return Recording{}, ErrRecordingStopFailed
 		}
 	}
 	endedAt := s.now().UTC()
@@ -143,12 +148,12 @@ func (s *Service) StopRecording(ctx context.Context, workspaceID, recordingID, u
 	return recording, nil
 }
 
-// ListRecordings returns recordings for an active call visible to a member.
+// ListRecordings returns recordings for a call visible to a member.
 func (s *Service) ListRecordings(ctx context.Context, workspaceID, callID, userID uuid.UUID) ([]Recording, error) {
 	if hasNilID(workspaceID, callID, userID) {
 		return nil, ErrInvalidArgument
 	}
-	if _, err := s.calls.GetActiveCallForMember(ctx, workspaceID, callID, userID); err != nil {
+	if _, err := s.calls.GetCallForMember(ctx, workspaceID, callID, userID); err != nil {
 		return nil, mapCallLookupError(err)
 	}
 	recordings, err := s.repository.ListVisibleRecordings(ctx, workspaceID, callID, userID)
@@ -171,5 +176,9 @@ func (s *Service) GetRecordingPlaybackURL(ctx context.Context, workspaceID, reco
 	if objectKey == "" {
 		return "", ErrPlaybackNotReady
 	}
-	return s.signer.PlaybackURL(ctx, objectKey)
+	url, err := s.signer.PlaybackURL(ctx, objectKey)
+	if err != nil {
+		return "", ErrPlaybackSignFailed
+	}
+	return url, nil
 }

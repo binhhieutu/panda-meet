@@ -36,6 +36,16 @@ var (
 	ErrCallEnded = errors.New("call ended")
 	// ErrPlaybackNotReady is returned when a recording does not have a playable object.
 	ErrPlaybackNotReady = errors.New("recording not ready for playback")
+	// ErrRecordingNotActive is returned when a recording cannot be stopped.
+	ErrRecordingNotActive = errors.New("recording is not active")
+	// ErrRecordingStoreFailed hides unexpected repository failures.
+	ErrRecordingStoreFailed = errors.New("recording store failed")
+	// ErrRecordingStartFailed hides unexpected egress start failures.
+	ErrRecordingStartFailed = errors.New("recording start failed")
+	// ErrRecordingStopFailed hides unexpected egress stop failures.
+	ErrRecordingStopFailed = errors.New("recording stop failed")
+	// ErrPlaybackSignFailed hides unexpected playback signing failures.
+	ErrPlaybackSignFailed = errors.New("recording playback signing failed")
 	// ErrCallLookupFailed hides unexpected call lookup failures at the recording boundary.
 	ErrCallLookupFailed = errors.New("recording call lookup failed")
 )
@@ -99,7 +109,7 @@ func mapRecordingError(err error) error {
 	case errors.Is(err, ErrRecordingNotFound), errors.Is(err, ErrForbidden), errors.Is(err, ErrInvalidArgument):
 		return err
 	default:
-		return err
+		return ErrRecordingStoreFailed
 	}
 }
 

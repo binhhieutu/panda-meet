@@ -22,6 +22,7 @@ type Repository interface {
 // CallLookup exposes active call membership checks needed by recording use cases.
 type CallLookup interface {
 	GetActiveCallForMember(ctx context.Context, workspaceID, callID, userID uuid.UUID) (callpkg.CallSession, error)
+	GetCallForMember(ctx context.Context, workspaceID, callID, userID uuid.UUID) (callpkg.CallSession, error)
 }
 
 // EgressClient starts and stops LiveKit room recording jobs.

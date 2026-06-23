@@ -24,7 +24,7 @@ func TestStartRecordingMapsUnexpectedCallLookupError(t *testing.T) {
 func TestListRecordingsMapsUnexpectedCallLookupError(t *testing.T) {
 	env := newRecordingTestEnv()
 	internalErr := errors.New("database exploded")
-	env.calls.getActiveErr = internalErr
+	env.calls.getErr = internalErr
 	service := env.service(t)
 
 	_, err := service.ListRecordings(context.Background(), testWorkspaceID, testCallID, testUserID)

@@ -41,8 +41,8 @@ func TestStartRecordingMarksFailedWhenEgressStartFails(t *testing.T) {
 	service := env.service(t)
 
 	_, err := service.StartRecording(context.Background(), testWorkspaceID, testCallID, testUserID)
-	if !errors.Is(err, errEgressUnavailable) {
-		t.Fatalf("StartRecording() error = %v, want %v", err, errEgressUnavailable)
+	if !errors.Is(err, ErrRecordingStartFailed) || errors.Is(err, errEgressUnavailable) {
+		t.Fatalf("StartRecording() error = %v, want hidden %v", err, ErrRecordingStartFailed)
 	}
 	if env.repo.markFailedCalls != 1 || env.repo.markActiveCalls != 0 {
 		t.Fatalf("mark failed calls = %d active calls = %d, want failed once and no active mark",
@@ -90,8 +90,9 @@ func TestListRecordingsRequiresCallLookupBeforeRepositoryList(t *testing.T) {
 	if len(got) != 1 || got[0].ID != testRecordingID {
 		t.Fatalf("ListRecordings() = %#v, want seeded recording", got)
 	}
-	if env.calls.getActiveCalls != 1 || env.repo.listCalls != 1 {
-		t.Fatalf("calls = lookup:%d list:%d, want lookup then list", env.calls.getActiveCalls, env.repo.listCalls)
+	if env.calls.getCalls != 1 || env.calls.getActiveCalls != 0 || env.repo.listCalls != 1 {
+		t.Fatalf("calls = visible:%d active:%d list:%d, want visible lookup then list",
+			env.calls.getCalls, env.calls.getActiveCalls, env.repo.listCalls)
 	}
 
 	for _, tt := range []struct {
@@ -100,6 +101,7 @@ func TestListRecordingsRequiresCallLookupBeforeRepositoryList(t *testing.T) {
 	}{{callpkg.ErrForbidden, ErrForbidden}, {callpkg.ErrCallNotFound, ErrCallNotFound}, {callpkg.ErrCallEnded, ErrCallEnded}} {
 		env = newRecordingTestEnv()
 		env.calls.getActiveErr = tt.callErr
+		env.calls.getErr = tt.callErr
 		service = env.service(t)
 		if _, err := service.ListRecordings(context.Background(), testWorkspaceID, testCallID, testUserID); !errors.Is(err, tt.wantErr) {
 			t.Fatalf("ListRecordings() error = %v, want %v", err, tt.wantErr)
