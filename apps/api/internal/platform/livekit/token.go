@@ -3,6 +3,7 @@ package livekit
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -43,6 +44,9 @@ func NewTokenIssuer(config Config, now func() time.Time) (*TokenIssuer, error) {
 	if config.URL == "" {
 		return nil, errors.New("livekit url must not be empty")
 	}
+	if err := validateURL(config.URL); err != nil {
+		return nil, err
+	}
 	if config.APIKey == "" {
 		return nil, errors.New("livekit api key must not be empty")
 	}
@@ -56,6 +60,20 @@ func NewTokenIssuer(config Config, now func() time.Time) (*TokenIssuer, error) {
 		now = time.Now
 	}
 	return &TokenIssuer{config: config, now: now}, nil
+}
+
+func validateURL(raw string) error {
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return fmt.Errorf("livekit url must be valid: %w", err)
+	}
+	if parsed.Scheme != "ws" && parsed.Scheme != "wss" {
+		return errors.New("livekit url scheme must be ws or wss")
+	}
+	if parsed.Host == "" {
+		return errors.New("livekit url host must not be empty")
+	}
+	return nil
 }
 
 // IssueJoinToken signs a LiveKit JWT for a participant to join one room.

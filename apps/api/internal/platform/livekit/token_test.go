@@ -20,6 +20,9 @@ func TestNewTokenIssuerRejectsMissingConfig(t *testing.T) {
 		"missing api key":    {URL: testURL, APISecret: testAPISecret, TokenTTL: time.Hour},
 		"missing api secret": {URL: testURL, APIKey: testAPIKey, TokenTTL: time.Hour},
 		"missing ttl":        {URL: testURL, APIKey: testAPIKey, APISecret: testAPISecret},
+		"malformed url":      {URL: "://livekit:7880", APIKey: testAPIKey, APISecret: testAPISecret, TokenTTL: time.Hour},
+		"missing url host":   {URL: "ws://", APIKey: testAPIKey, APISecret: testAPISecret, TokenTTL: time.Hour},
+		"invalid url scheme": {URL: "http://livekit:7880", APIKey: testAPIKey, APISecret: testAPISecret, TokenTTL: time.Hour},
 	}
 
 	for name, cfg := range tests {
@@ -32,8 +35,8 @@ func TestNewTokenIssuerRejectsMissingConfig(t *testing.T) {
 }
 
 func TestIssueJoinTokenReturnsLiveKitJoinToken(t *testing.T) {
-	issuedAt := time.Date(2026, time.January, 1, 2, 3, 4, 0, time.UTC)
-	tokenTTL := 100 * 365 * 24 * time.Hour
+	issuedAt := time.Now().UTC().Truncate(time.Second).Add(-time.Minute)
+	tokenTTL := time.Hour
 	config := validIssuerConfig()
 	config.TokenTTL = tokenTTL
 	issuer, err := NewTokenIssuer(config, func() time.Time { return issuedAt })
@@ -62,13 +65,15 @@ func TestIssueJoinTokenReturnsLiveKitJoinToken(t *testing.T) {
 		t.Fatal("Token is empty")
 	}
 
-	claims, grants := verifyToken(t, got.Token)
+	claims := verifySignedClaims(t, got.Token)
 	if claims.Subject != "user-123" {
 		t.Fatalf("Subject = %q, want user-123", claims.Subject)
 	}
 	assertTimeClaim(t, "IssuedAt", claims.IssuedAt, issuedAt)
 	assertTimeClaim(t, "NotBefore", claims.NotBefore, issuedAt)
 	assertTimeClaim(t, "ExpiresAt", claims.ExpiresAt, issuedAt.Add(tokenTTL))
+
+	_, grants := verifyToken(t, got.Token)
 	if grants.Identity != "user-123" {
 		t.Fatalf("Identity = %q, want user-123", grants.Identity)
 	}
@@ -116,6 +121,21 @@ func validIssuerConfig() Config {
 		APISecret: testAPISecret,
 		TokenTTL:  time.Hour,
 	}
+}
+
+func verifySignedClaims(t *testing.T, raw string) tokenClaims {
+	t.Helper()
+	claims := &tokenClaims{}
+	token, err := jwt.ParseWithClaims(raw, claims, func(*jwt.Token) (any, error) {
+		return []byte(testAPISecret), nil
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}), jwt.WithoutClaimsValidation())
+	if err != nil {
+		t.Fatalf("ParseWithClaims() error = %v", err)
+	}
+	if !token.Valid {
+		t.Fatal("ParseWithClaims() token invalid")
+	}
+	return *claims
 }
 
 func verifyToken(t *testing.T, raw string) (*jwt.RegisteredClaims, *lkauth.ClaimGrants) {

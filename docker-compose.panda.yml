@@ -10,6 +10,10 @@ services:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/panda_meet?sslmode=disable
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: local-dev-secret-change-me-32-chars
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: devsecretdevsecretdevsecret12
+      LIVEKIT_TOKEN_TTL_SECONDS: 3600
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

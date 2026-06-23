@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/caarlos0/env/v11"
@@ -48,8 +49,12 @@ func (c Config) Validate() error {
 	if len(c.JWTSecret) < 32 {
 		return errors.New("JWT_SECRET must be at least 32 characters")
 	}
-	if strings.TrimSpace(c.LiveKitURL) == "" {
+	liveKitURL := strings.TrimSpace(c.LiveKitURL)
+	if liveKitURL == "" {
 		return errors.New("LIVEKIT_URL must not be empty")
+	}
+	if err := validateLiveKitURL(liveKitURL); err != nil {
+		return err
 	}
 	if strings.TrimSpace(c.LiveKitAPIKey) == "" {
 		return errors.New("LIVEKIT_API_KEY must not be empty")
@@ -59,6 +64,20 @@ func (c Config) Validate() error {
 	}
 	if c.LiveKitTokenTTLSeconds <= 0 {
 		return errors.New("LIVEKIT_TOKEN_TTL_SECONDS must be positive")
+	}
+	return nil
+}
+
+func validateLiveKitURL(raw string) error {
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return fmt.Errorf("LIVEKIT_URL must be a valid URL: %w", err)
+	}
+	if parsed.Scheme != "ws" && parsed.Scheme != "wss" {
+		return errors.New("LIVEKIT_URL scheme must be ws or wss")
+	}
+	if parsed.Host == "" {
+		return errors.New("LIVEKIT_URL host must not be empty")
 	}
 	return nil
 }

@@ -73,6 +73,25 @@ func TestValidateRejectsMissingLiveKitURL(t *testing.T) {
 	}
 }
 
+func TestValidateRejectsInvalidLiveKitURL(t *testing.T) {
+	tests := map[string]string{
+		"malformed url":  "://livekit:7880",
+		"missing host":   "ws://",
+		"invalid scheme": "http://livekit:7880",
+	}
+
+	for name, liveKitURL := range tests {
+		t.Run(name, func(t *testing.T) {
+			cfg := validConfig()
+			cfg.LiveKitURL = liveKitURL
+
+			if err := cfg.Validate(); err == nil {
+				t.Fatal("Validate() error = nil, want error")
+			}
+		})
+	}
+}
+
 func TestValidateRejectsMissingLiveKitAPIKey(t *testing.T) {
 	cfg := validConfig()
 	cfg.LiveKitAPIKey = " "
