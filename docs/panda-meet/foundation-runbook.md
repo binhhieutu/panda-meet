@@ -18,7 +18,7 @@ rtk powershell -NoProfile -Command "Set-Location apps/api; go test -count=1 ./..
 Run the API directly:
 
 ```powershell
-rtk powershell -NoProfile -Command '$env:APP_ENV="local"; $env:HTTP_ADDR=":8080"; $env:PUBLIC_URL="http://127.0.0.1:8080"; $env:DATABASE_URL="postgres://postgres:postgres@localhost:5433/panda_meet?sslmode=disable"; $env:REDIS_URL="redis://localhost:6380/0"; $env:JWT_SECRET="local-dev-secret-change-me-32-chars"; $env:LIVEKIT_URL="ws://127.0.0.1:7880"; $env:LIVEKIT_API_KEY="devkey"; $env:LIVEKIT_API_SECRET="devsecretdevsecretdevsecret12"; $env:LIVEKIT_TOKEN_TTL_SECONDS="3600"; Set-Location apps/api; go run ./cmd/api'
+rtk powershell -NoProfile -Command '$env:APP_ENV="local"; $env:HTTP_ADDR=":8080"; $env:PUBLIC_URL="http://127.0.0.1:8080"; $env:DATABASE_URL="postgres://postgres:postgres@localhost:5433/panda_meet?sslmode=disable"; $env:REDIS_URL="redis://localhost:6380/0"; $env:JWT_SECRET="local-dev-secret-change-me-32-chars"; $env:LIVEKIT_URL="ws://127.0.0.1:7880"; $env:LIVEKIT_SERVER_URL="ws://127.0.0.1:7880"; $env:LIVEKIT_API_KEY="devkey"; $env:LIVEKIT_API_SECRET="devsecretdevsecretdevsecret12"; $env:LIVEKIT_TOKEN_TTL_SECONDS="3600"; $env:S3_ENDPOINT="http://127.0.0.1:9000"; $env:S3_PUBLIC_ENDPOINT="http://127.0.0.1:9000"; $env:S3_REGION="us-east-1"; $env:S3_BUCKET="panda-recordings"; $env:S3_ACCESS_KEY="pandaadmin"; $env:S3_SECRET_KEY="PandaMeet123!"; $env:S3_FORCE_PATH_STYLE="true"; $env:S3_PRESIGN_TTL_SECONDS="900"; Set-Location apps/api; go run ./cmd/api'
 ```
 
 Required API environment variables:
@@ -30,14 +30,23 @@ Required API environment variables:
 - `REDIS_URL`: Redis connection string.
 - `JWT_SECRET`: signing secret for auth access tokens; must be at least 32 characters.
 - `LIVEKIT_URL`: LiveKit WebSocket URL used in issued join payloads, for example `ws://127.0.0.1:7880`.
+- `LIVEKIT_SERVER_URL`: server-side LiveKit WebSocket URL for API or recording workers; defaults to `LIVEKIT_URL` when unset. In Compose this is `ws://livekit:7880`.
 - `LIVEKIT_API_KEY`: LiveKit API key used to sign join tokens.
 - `LIVEKIT_API_SECRET`: LiveKit API secret used to sign join tokens.
 - `LIVEKIT_TOKEN_TTL_SECONDS`: positive token lifetime in seconds; defaults to `3600`.
+- `S3_ENDPOINT`: server-side S3-compatible endpoint, for example `http://minio:9000` in Compose.
+- `S3_PUBLIC_ENDPOINT`: host/client-facing S3-compatible endpoint used for presigned URLs, for example `http://127.0.0.1:9000`.
+- `S3_REGION`: object storage region; defaults to `us-east-1`.
+- `S3_BUCKET`: recording object bucket, for example `panda-recordings`.
+- `S3_ACCESS_KEY`: object storage access key.
+- `S3_SECRET_KEY`: object storage secret key.
+- `S3_FORCE_PATH_STYLE`: use path-style S3 addressing; defaults to `true`.
+- `S3_PRESIGN_TTL_SECONDS`: positive presigned URL lifetime in seconds; defaults to `900`.
 
 LiveKit local URLs:
 
 - The API returns `ws://127.0.0.1:7880` in join payloads so local clients on the same host can connect to LiveKit.
-- Containers can reach LiveKit on the Compose network at `ws://livekit:7880`; use that value for server-side egress or automation clients that run inside Compose.
+- Containers can reach LiveKit on the Compose network at `ws://livekit:7880`; Compose sets `LIVEKIT_SERVER_URL` and LiveKit Egress `ws_url` to that internal URL.
 
 Smoke test:
 
@@ -130,11 +139,30 @@ The Compose stack binds service ports to loopback only (`127.0.0.1`):
 - LiveKit ICE/TCP: `127.0.0.1:7881`
 - LiveKit TURN/UDP: `127.0.0.1:3478/udp`
 - LiveKit ICE/UDP range: `127.0.0.1:50000-50100/udp`
+- LiveKit Egress health: `http://127.0.0.1:7981`
+- MinIO S3 API: `http://127.0.0.1:9000`
+- MinIO console: `http://127.0.0.1:9001`
 - PostgreSQL host port: `127.0.0.1:5433`
 - Redis host port: `127.0.0.1:6380`
 - OpenObserve: `http://127.0.0.1:5080`
 
-LiveKit uses the pinned image `livekit/livekit-server:v1.13.1` and loads `configs/livekit/livekit.local.yaml`. That local config uses Redis at `redis:6379`, API key `devkey`, API secret `devsecretdevsecretdevsecret12`, `LIVEKIT_URL=ws://127.0.0.1:7880` for client join payloads, and `LIVEKIT_TOKEN_TTL_SECONDS=3600` in `panda-api`.
+LiveKit uses the pinned image `livekit/livekit-server:v1.13.1` and loads `configs/livekit/livekit.local.yaml`. That local config uses Redis at `redis:6379`, API key `devkey`, API secret `devsecretdevsecretdevsecret12`, `LIVEKIT_URL=ws://127.0.0.1:7880` for client join payloads, `LIVEKIT_SERVER_URL=ws://livekit:7880` for server-side Compose traffic, and `LIVEKIT_TOKEN_TTL_SECONDS=3600` in `panda-api`.
+
+LiveKit Egress uses `livekit/egress:v1.13.0` and loads `configs/livekit/egress.local.yaml`. The local egress worker uses the same dev key/secret, connects to LiveKit at `ws://livekit:7880`, uses Redis at `redis:6379`, and exposes its health port on `127.0.0.1:7981`. The container adds `SYS_ADMIN`, which is required by the egress runtime.
+
+MinIO provides local S3-compatible storage for recordings. The Compose stack uses `minio/minio:RELEASE.2025-09-07T16-13-09Z`, creates the persistent `panda_minio` volume, and runs `minio-init` with `minio/mc:RELEASE.2025-08-13T08-35-41Z` to idempotently create the `panda-recordings` bucket.
+
+Local-only MinIO credentials:
+
+Replace these values for any shared, remote, or non-local environment; do not reuse them outside local development.
+
+- Access key: `pandaadmin`
+- Secret key: `PandaMeet123!`
+- Bucket: `panda-recordings`
+
+MinIO publishes release-tagged Docker images and occasionally removes or supersedes old client/server tags. If a pinned MinIO or `mc` tag stops pulling, choose a current compatible release tag together with the matching docs note and rerun `rtk docker compose -f docker-compose.panda.yml config` before updating the stack.
+
+Production recording storage should use managed object storage or a production-grade S3-compatible deployment with private buckets, scoped IAM credentials, encryption, lifecycle/retention policies, backups, auditing, and TLS. Do not expose production recording buckets with local development credentials or unauthenticated public endpoints.
 
 The local LiveKit config sets `rtc.node_ip: 127.0.0.1` and enables loopback candidates so a browser on the same host receives host-reachable ICE candidates through the loopback port mappings. For LAN devices, remote demos, or production, replace this with the server's reachable LAN/public IP or DNS/TLS setup instead of loopback.
 
@@ -179,4 +207,4 @@ Password: `PandaMeet123!`
 
 ## Current Slice
 
-This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo workspace/users, generate typed Proto/ConnectRPC contracts, mount AuthService, MemberService, RoomService, and CallService through ConnectRPC, create/list rooms through the smoke flow, issue LiveKit join tokens for call-control smoke coverage, and run a local self-hosted LiveKit/TURN runtime. MinIO and the web app come in later slices.
+This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo workspace/users, generate typed Proto/ConnectRPC contracts, mount AuthService, MemberService, RoomService, and CallService through ConnectRPC, create/list rooms through the smoke flow, issue LiveKit join tokens for call-control smoke coverage, run a local self-hosted LiveKit/TURN runtime, and provide local MinIO plus LiveKit Egress foundations for recordings. Docker is required for full Compose validation and runtime checks of MinIO, `minio-init`, LiveKit, and LiveKit Egress.

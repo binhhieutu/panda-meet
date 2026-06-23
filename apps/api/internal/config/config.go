@@ -17,9 +17,18 @@ type Config struct {
 	RedisURL               string `env:"REDIS_URL,required"`
 	JWTSecret              string `env:"JWT_SECRET,required"`
 	LiveKitURL             string `env:"LIVEKIT_URL"`
+	LiveKitServerURL       string `env:"LIVEKIT_SERVER_URL"`
 	LiveKitAPIKey          string `env:"LIVEKIT_API_KEY"`
 	LiveKitAPISecret       string `env:"LIVEKIT_API_SECRET"`
 	LiveKitTokenTTLSeconds int    `env:"LIVEKIT_TOKEN_TTL_SECONDS" envDefault:"3600"`
+	S3Endpoint             string `env:"S3_ENDPOINT"`
+	S3PublicEndpoint       string `env:"S3_PUBLIC_ENDPOINT"`
+	S3Region               string `env:"S3_REGION" envDefault:"us-east-1"`
+	S3Bucket               string `env:"S3_BUCKET"`
+	S3AccessKey            string `env:"S3_ACCESS_KEY"`
+	S3SecretKey            string `env:"S3_SECRET_KEY"`
+	S3ForcePathStyle       bool   `env:"S3_FORCE_PATH_STYLE" envDefault:"true"`
+	S3PresignTTLSeconds    int    `env:"S3_PRESIGN_TTL_SECONDS" envDefault:"900"`
 }
 
 func Load() (Config, error) {
@@ -27,10 +36,17 @@ func Load() (Config, error) {
 	if err := env.Parse(&cfg); err != nil {
 		return Config{}, fmt.Errorf("parse environment: %w", err)
 	}
+	cfg.applyDerivedDefaults()
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil
+}
+
+func (c *Config) applyDerivedDefaults() {
+	if strings.TrimSpace(c.LiveKitServerURL) == "" {
+		c.LiveKitServerURL = c.LiveKitURL
+	}
 }
 
 func (c Config) Validate() error {
@@ -49,11 +65,21 @@ func (c Config) Validate() error {
 	if len(c.JWTSecret) < 32 {
 		return errors.New("JWT_SECRET must be at least 32 characters")
 	}
-	liveKitURL := strings.TrimSpace(c.LiveKitURL)
-	if liveKitURL == "" {
-		return errors.New("LIVEKIT_URL must not be empty")
+	if err := validateLiveKitConfig(c); err != nil {
+		return err
 	}
-	if err := validateLiveKitURL(liveKitURL); err != nil {
+	return validateStorageConfig(c)
+}
+
+func validateLiveKitConfig(c Config) error {
+	if err := validateWebSocketURL("LIVEKIT_URL", c.LiveKitURL); err != nil {
+		return err
+	}
+	serverURL := c.LiveKitServerURL
+	if strings.TrimSpace(serverURL) == "" {
+		serverURL = c.LiveKitURL
+	}
+	if err := validateWebSocketURL("LIVEKIT_SERVER_URL", serverURL); err != nil {
 		return err
 	}
 	if strings.TrimSpace(c.LiveKitAPIKey) == "" {
@@ -68,16 +94,64 @@ func (c Config) Validate() error {
 	return nil
 }
 
-func validateLiveKitURL(raw string) error {
-	parsed, err := url.Parse(raw)
-	if err != nil {
-		return fmt.Errorf("LIVEKIT_URL must be a valid URL: %w", err)
+func validateStorageConfig(c Config) error {
+	if err := validateHTTPURL("S3_ENDPOINT", c.S3Endpoint); err != nil {
+		return err
 	}
-	if parsed.Scheme != "ws" && parsed.Scheme != "wss" {
-		return errors.New("LIVEKIT_URL scheme must be ws or wss")
+	if err := validateHTTPURL("S3_PUBLIC_ENDPOINT", c.S3PublicEndpoint); err != nil {
+		return err
 	}
-	if parsed.Host == "" {
-		return errors.New("LIVEKIT_URL host must not be empty")
+	if strings.TrimSpace(c.S3Region) == "" {
+		return errors.New("S3_REGION must not be empty")
+	}
+	if strings.TrimSpace(c.S3Bucket) == "" {
+		return errors.New("S3_BUCKET must not be empty")
+	}
+	if strings.TrimSpace(c.S3AccessKey) == "" {
+		return errors.New("S3_ACCESS_KEY must not be empty")
+	}
+	if strings.TrimSpace(c.S3SecretKey) == "" {
+		return errors.New("S3_SECRET_KEY must not be empty")
+	}
+	if c.S3PresignTTLSeconds <= 0 {
+		return errors.New("S3_PRESIGN_TTL_SECONDS must be positive")
 	}
 	return nil
+}
+
+func validateWebSocketURL(name, raw string) error {
+	parsed, err := parseNamedURL(name, raw)
+	if err != nil {
+		return err
+	}
+	if parsed.Scheme != "ws" && parsed.Scheme != "wss" {
+		return fmt.Errorf("%s scheme must be ws or wss", name)
+	}
+	return nil
+}
+
+func validateHTTPURL(name, raw string) error {
+	parsed, err := parseNamedURL(name, raw)
+	if err != nil {
+		return err
+	}
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return fmt.Errorf("%s scheme must be http or https", name)
+	}
+	return nil
+}
+
+func parseNamedURL(name, raw string) (*url.URL, error) {
+	value := strings.TrimSpace(raw)
+	if value == "" {
+		return nil, fmt.Errorf("%s must not be empty", name)
+	}
+	parsed, err := url.Parse(value)
+	if err != nil {
+		return nil, fmt.Errorf("%s must be a valid URL: %w", name, err)
+	}
+	if parsed.Host == "" {
+		return nil, fmt.Errorf("%s host must not be empty", name)
+	}
+	return parsed, nil
 }
