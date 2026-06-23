@@ -35,6 +35,7 @@ type runtimeDeps struct {
 	newAuthRPCHandler      func(*authmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
 	newMemberRPCHandler    func(*membermodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
 	newRoomRPCHandler      func(*roommodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
+	newChatRPCHandler      chatRPCHandlerFactory
 	newCallRPCHandler      callRPCHandlerFactory
 	newRecordingRPCHandler recordingRPCHandlerFactory
 }
@@ -45,24 +46,7 @@ type entDatabase struct {
 
 // composeApp builds runtime dependencies, the API router, and a cleanup function.
 func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, deps runtimeDeps) (http.Handler, func() error, error) {
-	if deps.openDatabase == nil {
-		deps.openDatabase = openEntDatabase
-	}
-	if deps.newAuthHandler == nil {
-		deps.newAuthHandler = newAuthHTTPHandler
-	}
-	if deps.newAuthRPCHandler == nil {
-		deps.newAuthRPCHandler = newAuthRPCHandler
-	}
-	if deps.newMemberRPCHandler == nil {
-		deps.newMemberRPCHandler = newMemberRPCHandler
-	}
-	if deps.newRoomRPCHandler == nil {
-		deps.newRoomRPCHandler = newRoomRPCHandler
-	}
-	if deps.newCallRPCHandler == nil {
-		deps.newCallRPCHandler = newCallRPCHandler
-	}
+	deps = defaultRuntimeDeps(deps)
 
 	tokenMaker, err := platformauth.NewTokenMaker(cfg.JWTSecret, "panda-meet-api")
 	if err != nil {
@@ -117,6 +101,16 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		closeErr := db.Close()
 		return nil, nil, errors.Join(fmt.Errorf("create room rpc handler: %w", err), closeErr)
 	}
+	chatService, err := newChatService(authClient, roomRepository)
+	if err != nil {
+		closeErr := db.Close()
+		return nil, nil, errors.Join(fmt.Errorf("create chat service: %w", err), closeErr)
+	}
+	chatRPCPath, chatRPCHandler, err := deps.newChatRPCHandler(chatService, tokenMaker)
+	if err != nil {
+		closeErr := db.Close()
+		return nil, nil, errors.Join(fmt.Errorf("create chat rpc handler: %w", err), closeErr)
+	}
 	callService, err := newCallService(authClient, roomRepository, liveKitTokenIssuer)
 	if err != nil {
 		closeErr := db.Close()
@@ -143,6 +137,7 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		WithAuthRPCHandler(authRPCPath, authRPCHandler),
 		WithRPCHandler(memberRPCPath, memberRPCHandler),
 		WithRPCHandler(roomRPCPath, roomRPCHandler),
+		WithRPCHandler(chatRPCPath, chatRPCHandler),
 		WithRPCHandler(callRPCPath, callRPCHandler),
 		WithRPCHandler(recordingRPCPath, recordingRPCHandler),
 	), cleanup, nil

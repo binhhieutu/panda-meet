@@ -125,6 +125,34 @@ if ($env:PANDA_SMOKE_AUTH -eq "1") {
   $groupRoom = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.RoomService/CreateGroupRoom" -ContentType "application/json" -Headers $rpcHeaders -Body $groupRoomBody
   Assert-NonEmpty $groupRoom.room.id "group room id"
 
+  $chatBody = "Smoke chat $(Get-Date -Format 'yyyyMMddHHmmss')"
+  $sendMessageBody = @{
+    roomId = $groupRoom.room.id
+    body = "  $chatBody  "
+  } | ConvertTo-Json
+  $sentMessage = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.ChatService/SendMessage" -ContentType "application/json" -Headers $rpcHeaders -Body $sendMessageBody
+  Assert-NonEmpty $sentMessage.message.id "chat message id"
+  if ($sentMessage.message.body -ne $chatBody) {
+    throw "send message returned body '$($sentMessage.message.body)', want '$chatBody'"
+  }
+
+  $listMessagesBody = @{
+    roomId = $groupRoom.room.id
+    pageSize = 10
+  } | ConvertTo-Json
+  $listMessages = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.ChatService/ListMessages" -ContentType "application/json" -Headers $rpcHeaders -Body $listMessagesBody
+  $chatMessages = Get-JsonArray $listMessages "messages" "chat messages"
+  if ($chatMessages.Count -lt 1) {
+    throw "chat list returned $($chatMessages.Count) messages, want at least 1"
+  }
+  $listedMessage = $chatMessages | Where-Object { $_.id -eq $sentMessage.message.id } | Select-Object -First 1
+  if ($null -eq $listedMessage) {
+    throw "chat list did not include sent message '$($sentMessage.message.id)'"
+  }
+  if ($listedMessage.body -ne $chatBody) {
+    throw "listed chat body '$($listedMessage.body)', want '$chatBody'"
+  }
+
   $roomList = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.RoomService/ListRooms" -ContentType "application/json" -Headers $rpcHeaders -Body "{}"
   $rooms = @()
   if ($null -ne $roomList.rooms) {

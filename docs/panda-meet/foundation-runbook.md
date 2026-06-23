@@ -63,7 +63,7 @@ $env:PANDA_SMOKE_AUTH="1"
 rtk powershell -NoProfile -ExecutionPolicy Bypass -File scripts/panda-smoke.ps1
 ```
 
-The auth smoke logs in to workspace `11111111-1111-4111-8111-111111111111` as `alice@panda.test` with password `PandaMeet123!`, uses the RPC login access token to list seeded workspace members through ConnectRPC, creates a Bob/Charlie group room, lists rooms through ConnectRPC, starts a group call for Alice, verifies the returned call and LiveKit join payload, rejoins the same call with the same bearer token, lists recordings for the call through ConnectRPC, ends the call, verifies the ended status, verifies `/api/auth/me` with the JSON auth token, refreshes the JSON session, and logs out.
+The auth smoke logs in to workspace `11111111-1111-4111-8111-111111111111` as `alice@panda.test` with password `PandaMeet123!`, uses the RPC login access token to list seeded workspace members through ConnectRPC, creates a Bob/Charlie group room, sends and lists one chat message in that room, lists rooms through ConnectRPC, starts a group call for Alice, verifies the returned call and LiveKit join payload, rejoins the same call with the same bearer token, lists recordings for the call through ConnectRPC, ends the call, verifies the ended status, verifies `/api/auth/me` with the JSON auth token, refreshes the JSON session, and logs out.
 
 Recording smoke is optional because it requires the LiveKit Egress worker and local S3-compatible storage to be reachable. With the Compose stack running, enable it together with auth smoke:
 
@@ -107,6 +107,13 @@ POST /panda.meet.v1.RoomService/ListRooms
 POST /panda.meet.v1.RoomService/CreateDirectRoom
 POST /panda.meet.v1.RoomService/CreateGroupRoom
 POST /panda.meet.v1.RoomService/GetRoom
+```
+
+The ChatService ConnectRPC endpoint is mounted at:
+
+```text
+POST /panda.meet.v1.ChatService/ListMessages
+POST /panda.meet.v1.ChatService/SendMessage
 ```
 
 The CallService ConnectRPC endpoint is mounted at:
@@ -228,4 +235,4 @@ Password: `PandaMeet123!`
 
 ## Current Slice
 
-This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo workspace/users, generate typed Proto/ConnectRPC contracts, mount AuthService, MemberService, RoomService, CallService, and RecordingService through ConnectRPC, create/list rooms through the smoke flow, issue LiveKit join tokens for call-control smoke coverage, list call recordings in normal auth smoke, and optionally start/stop recordings with LiveKit Egress plus MinIO-backed playback URLs. Docker is required for full Compose validation and runtime checks of MinIO, `minio-init`, LiveKit, and LiveKit Egress.
+This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo workspace/users, generate typed Proto/ConnectRPC contracts, mount AuthService, MemberService, RoomService, ChatService, CallService, and RecordingService through ConnectRPC, create/list rooms through the smoke flow, send/list persisted room chat messages, issue LiveKit join tokens for call-control smoke coverage, list call recordings in normal auth smoke, and optionally start/stop recordings with LiveKit Egress plus MinIO-backed playback URLs. Docker is required for full Compose validation and runtime checks of MinIO, `minio-init`, LiveKit, and LiveKit Egress.
