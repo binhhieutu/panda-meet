@@ -134,7 +134,7 @@ The Compose stack binds service ports to loopback only (`127.0.0.1`):
 - Redis host port: `127.0.0.1:6380`
 - OpenObserve: `http://127.0.0.1:5080`
 
-LiveKit uses the pinned image `livekit/livekit-server:v1.9.3` and loads `configs/livekit/livekit.local.yaml`. That local config uses Redis at `redis:6379`, API key `devkey`, API secret `devsecretdevsecretdevsecret12`, and `LIVEKIT_TOKEN_TTL_SECONDS=3600` in `panda-api`.
+LiveKit uses the pinned image `livekit/livekit-server:v1.13.1` and loads `configs/livekit/livekit.local.yaml`. That local config uses Redis at `redis:6379`, API key `devkey`, API secret `devsecretdevsecretdevsecret12`, and `LIVEKIT_TOKEN_TTL_SECONDS=3600` in `panda-api`.
 
 Embedded TURN is enabled for local design/dev with TURN/UDP on port `3478`. TURN/TLS is not configured in the local file and is not fully validated on loopback because reliable TURN/TLS requires a real domain and trusted certificate.
 
