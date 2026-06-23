@@ -36,7 +36,6 @@ func Load() (Config, error) {
 	if err := env.Parse(&cfg); err != nil {
 		return Config{}, fmt.Errorf("parse environment: %w", err)
 	}
-	cfg.applyDerivedDefaults()
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err
 	}
@@ -49,7 +48,8 @@ func (c *Config) applyDerivedDefaults() {
 	}
 }
 
-func (c Config) Validate() error {
+func (c *Config) Validate() error {
+	c.applyDerivedDefaults()
 	if strings.TrimSpace(c.HTTPAddr) == "" {
 		return errors.New("HTTP_ADDR must not be empty")
 	}
@@ -65,10 +65,10 @@ func (c Config) Validate() error {
 	if len(c.JWTSecret) < 32 {
 		return errors.New("JWT_SECRET must be at least 32 characters")
 	}
-	if err := validateLiveKitConfig(c); err != nil {
+	if err := validateLiveKitConfig(*c); err != nil {
 		return err
 	}
-	return validateStorageConfig(c)
+	return validateStorageConfig(*c)
 }
 
 func validateLiveKitConfig(c Config) error {

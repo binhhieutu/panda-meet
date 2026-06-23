@@ -148,9 +148,9 @@ The Compose stack binds service ports to loopback only (`127.0.0.1`):
 
 LiveKit uses the pinned image `livekit/livekit-server:v1.13.1` and loads `configs/livekit/livekit.local.yaml`. That local config uses Redis at `redis:6379`, API key `devkey`, API secret `devsecretdevsecretdevsecret12`, `LIVEKIT_URL=ws://127.0.0.1:7880` for client join payloads, `LIVEKIT_SERVER_URL=ws://livekit:7880` for server-side Compose traffic, and `LIVEKIT_TOKEN_TTL_SECONDS=3600` in `panda-api`.
 
-LiveKit Egress uses `livekit/egress:v1.13.0` and loads `configs/livekit/egress.local.yaml`. The local egress worker uses the same dev key/secret, connects to LiveKit at `ws://livekit:7880`, uses Redis at `redis:6379`, and exposes its health port on `127.0.0.1:7981`. The container adds `SYS_ADMIN`, which is required by the egress runtime.
+LiveKit Egress uses `livekit/egress:v1.13.0` and loads `configs/livekit/egress.local.yaml` through `EGRESS_CONFIG_FILE=/etc/livekit/egress.yaml`. The local egress worker uses the same dev key/secret, connects to LiveKit at `ws://livekit:7880`, uses Redis at `redis:6379`, and exposes its health port on `127.0.0.1:7981`. The container adds `SYS_ADMIN`, which is required by the egress runtime.
 
-MinIO provides local S3-compatible storage for recordings. The Compose stack uses `minio/minio:RELEASE.2025-09-07T16-13-09Z`, creates the persistent `panda_minio` volume, and runs `minio-init` with `minio/mc:RELEASE.2025-08-13T08-35-41Z` to idempotently create the `panda-recordings` bucket.
+MinIO provides local S3-compatible storage for recordings. The Compose stack uses `minio/minio:RELEASE.2025-09-07T16-13-09Z`, creates the persistent `panda_minio` volume, waits for MinIO health, and runs `minio-init` with `minio/mc:RELEASE.2025-08-13T08-35-41Z` to idempotently create the `panda-recordings` bucket. The init container retries alias setup for a bounded window and exits non-zero if MinIO never becomes reachable.
 
 Local-only MinIO credentials:
 

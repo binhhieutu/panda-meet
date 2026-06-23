@@ -51,7 +51,8 @@ services:
 
   livekit-egress:
     image: livekit/egress:v1.13.0
-    command: --config /etc/livekit/egress.yaml
+    environment:
+      EGRESS_CONFIG_FILE: /etc/livekit/egress.yaml
     volumes:
       - ./configs/livekit/egress.local.yaml:/etc/livekit/egress.yaml:ro
     cap_add:
@@ -101,19 +102,30 @@ services:
       - "127.0.0.1:9001:9001"
     volumes:
       - panda_minio:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   minio-init:
     image: minio/mc:RELEASE.2025-08-13T08-35-41Z
     entrypoint: >
       /bin/sh -c "
+      attempt=0;
       until mc alias set local http://minio:9000 pandaadmin 'PandaMeet123!'; do
-        sleep 1;
-      done &&
+        attempt=$$((attempt + 1));
+        if [ $$attempt -ge 30 ]; then
+          echo 'minio-init: MinIO did not become reachable after 30 attempts' >&2;
+          exit 1;
+        fi;
+        sleep 2;
+      done;
       mc mb --ignore-existing local/panda-recordings
       "
     depends_on:
       minio:
-        condition: service_started
+        condition: service_healthy
 
   openobserve:
     image: public.ecr.aws/zinclabs/openobserve:v0.90.3
