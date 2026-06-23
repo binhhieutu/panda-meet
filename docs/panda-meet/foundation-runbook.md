@@ -34,6 +34,11 @@ Required API environment variables:
 - `LIVEKIT_API_SECRET`: LiveKit API secret used to sign join tokens.
 - `LIVEKIT_TOKEN_TTL_SECONDS`: positive token lifetime in seconds; defaults to `3600`.
 
+LiveKit local URLs:
+
+- Local clients on the host connect to `ws://127.0.0.1:7880`.
+- The `panda-api` container connects to `ws://livekit:7880`.
+
 Smoke test:
 
 ```powershell
@@ -121,9 +126,19 @@ rtk docker compose -f docker-compose.panda.yml up --build
 The Compose stack binds service ports to loopback only (`127.0.0.1`):
 
 - API: `http://127.0.0.1:8080`
+- LiveKit API/WebSocket: `ws://127.0.0.1:7880`
+- LiveKit ICE/TCP: `127.0.0.1:7881`
+- LiveKit TURN/UDP: `127.0.0.1:3478/udp`
+- LiveKit ICE/UDP range: `127.0.0.1:50000-50100/udp`
 - PostgreSQL host port: `127.0.0.1:5433`
 - Redis host port: `127.0.0.1:6380`
 - OpenObserve: `http://127.0.0.1:5080`
+
+LiveKit uses the pinned image `livekit/livekit-server:v1.9.3` and loads `configs/livekit/livekit.local.yaml`. That local config uses Redis at `redis:6379`, API key `devkey`, API secret `devsecretdevsecretdevsecret12`, and `LIVEKIT_TOKEN_TTL_SECONDS=3600` in `panda-api`.
+
+Embedded TURN is enabled for local design/dev with TURN/UDP on port `3478`. TURN/TLS is not configured in the local file and is not fully validated on loopback because reliable TURN/TLS requires a real domain and trusted certificate.
+
+Production self-hosted LiveKit should use a reviewed config file with a real domain, trusted TLS, and firewall rules for API/WebSocket `7880`, ICE/TCP `7881`, either an ICE/UDP range or UDP mux `7882`, TURN/UDP `3478`, and TURN/TLS on `443` or `5349` depending on the load balancer and domain setup.
 
 OpenObserve uses the pinned image `public.ecr.aws/zinclabs/openobserve:v0.90.3`.
 
@@ -162,4 +177,4 @@ Password: `PandaMeet123!`
 
 ## Current Slice
 
-This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo workspace/users, generate typed Proto/ConnectRPC contracts, mount AuthService, MemberService, RoomService, and CallService through ConnectRPC, create/list rooms through the smoke flow, and issue LiveKit join tokens for call-control smoke coverage. Self-hosted LiveKit Compose/TURN, MinIO, and the web app come in later slices; the next task adds the self-hosted LiveKit/TURN runtime.
+This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo workspace/users, generate typed Proto/ConnectRPC contracts, mount AuthService, MemberService, RoomService, and CallService through ConnectRPC, create/list rooms through the smoke flow, issue LiveKit join tokens for call-control smoke coverage, and run a local self-hosted LiveKit/TURN runtime. MinIO and the web app come in later slices.
