@@ -36,6 +36,8 @@ var (
 	ErrCallEnded = errors.New("call ended")
 	// ErrPlaybackNotReady is returned when a recording does not have a playable object.
 	ErrPlaybackNotReady = errors.New("recording not ready for playback")
+	// ErrCallLookupFailed hides unexpected call lookup failures at the recording boundary.
+	ErrCallLookupFailed = errors.New("recording call lookup failed")
 )
 
 // Recording is the domain projection for an egress-backed call recording.
@@ -88,7 +90,7 @@ func mapCallLookupError(err error) error {
 	case errors.Is(err, callpkg.ErrCallEnded):
 		return ErrCallEnded
 	default:
-		return err
+		return ErrCallLookupFailed
 	}
 }
 
