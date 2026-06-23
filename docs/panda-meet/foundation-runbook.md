@@ -116,6 +116,30 @@ POST /panda.meet.v1.ChatService/ListMessages
 POST /panda.meet.v1.ChatService/SendMessage
 ```
 
+The chat realtime WebSocket endpoint is mounted at:
+
+```text
+GET /ws
+```
+
+Authenticate with `Authorization: Bearer <access-token>`. Browser clients that cannot set headers during the WebSocket handshake may use `?access_token=<access-token>`; the header takes precedence when both are present. After connection, the API subscribes the socket to the caller's currently visible rooms and emits persisted chat messages as:
+
+```json
+{
+  "type": "chat.message.created",
+  "workspaceId": "11111111-1111-1111-1111-111111111111",
+  "roomId": "22222222-2222-2222-2222-222222222222",
+  "message": {
+    "id": "44444444-4444-4444-4444-444444444444",
+    "workspaceId": "11111111-1111-1111-1111-111111111111",
+    "roomId": "22222222-2222-2222-2222-222222222222",
+    "senderId": "33333333-3333-3333-3333-333333333333",
+    "body": "hello realtime",
+    "createdAt": "2026-06-23T10:00:00Z"
+  }
+}
+```
+
 The CallService ConnectRPC endpoint is mounted at:
 
 ```text

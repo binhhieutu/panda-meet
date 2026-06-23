@@ -36,6 +36,7 @@ type runtimeDeps struct {
 	newMemberRPCHandler    func(*membermodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
 	newRoomRPCHandler      func(*roommodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
 	newChatRPCHandler      chatRPCHandlerFactory
+	newChatWSHandler       chatWSHandlerFactory
 	newCallRPCHandler      callRPCHandlerFactory
 	newRecordingRPCHandler recordingRPCHandlerFactory
 }
@@ -101,15 +102,10 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		closeErr := db.Close()
 		return nil, nil, errors.Join(fmt.Errorf("create room rpc handler: %w", err), closeErr)
 	}
-	chatService, err := newChatService(authClient, roomRepository)
+	chat, err := newChatRuntime(authClient, roomRepository, roomService, tokenMaker, deps)
 	if err != nil {
 		closeErr := db.Close()
-		return nil, nil, errors.Join(fmt.Errorf("create chat service: %w", err), closeErr)
-	}
-	chatRPCPath, chatRPCHandler, err := deps.newChatRPCHandler(chatService, tokenMaker)
-	if err != nil {
-		closeErr := db.Close()
-		return nil, nil, errors.Join(fmt.Errorf("create chat rpc handler: %w", err), closeErr)
+		return nil, nil, errors.Join(err, closeErr)
 	}
 	callService, err := newCallService(authClient, roomRepository, liveKitTokenIssuer)
 	if err != nil {
@@ -137,7 +133,8 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		WithAuthRPCHandler(authRPCPath, authRPCHandler),
 		WithRPCHandler(memberRPCPath, memberRPCHandler),
 		WithRPCHandler(roomRPCPath, roomRPCHandler),
-		WithRPCHandler(chatRPCPath, chatRPCHandler),
+		WithRPCHandler(chat.rpcPath, chat.rpcHandler),
+		withWSHandler(chat.wsPath, chat.wsHandler),
 		WithRPCHandler(callRPCPath, callRPCHandler),
 		WithRPCHandler(recordingRPCPath, recordingRPCHandler),
 	), cleanup, nil

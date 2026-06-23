@@ -14,6 +14,7 @@ import (
 type ServiceConfig struct {
 	Messages MessageRepository
 	Rooms    RoomLookup
+	Events   MessagePublisher
 	Now      func() time.Time
 	NewID    func() uuid.UUID
 }
@@ -22,6 +23,7 @@ type ServiceConfig struct {
 type Service struct {
 	messages MessageRepository
 	rooms    RoomLookup
+	events   MessagePublisher
 	now      func() time.Time
 	newID    func() uuid.UUID
 }
@@ -42,7 +44,13 @@ func NewService(config ServiceConfig) (*Service, error) {
 	if newID == nil {
 		newID = uuid.New
 	}
-	return &Service{messages: config.Messages, rooms: config.Rooms, now: now, newID: newID}, nil
+	return &Service{
+		messages: config.Messages,
+		rooms:    config.Rooms,
+		events:   config.Events,
+		now:      now,
+		newID:    newID,
+	}, nil
 }
 
 // SendMessage validates, authorizes, and persists a chat message.
@@ -68,6 +76,9 @@ func (s *Service) SendMessage(ctx context.Context, input SendMessageInput) (Mess
 	})
 	if err != nil {
 		return Message{}, ErrMessageStoreFailed
+	}
+	if s.events != nil {
+		_ = s.events.PublishMessageCreated(ctx, message)
 	}
 	return message, nil
 }

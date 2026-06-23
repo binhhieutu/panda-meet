@@ -103,3 +103,22 @@ func TestRouterMountsInjectedAuthHandler(t *testing.T) {
 		t.Fatalf("health status = %d, want %d", healthRec.Code, http.StatusOK)
 	}
 }
+
+func TestRouterMountsInjectedWSHandler(t *testing.T) {
+	wsCalled := false
+	router := NewRouter(testConfig(), slog.New(slog.NewTextHandler(io.Discard, nil)), WithWSHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		wsCalled = true
+		if r.URL.Path != "/ws" {
+			t.Fatalf("ws path = %s, want /ws", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})))
+	req := httptest.NewRequest(http.MethodGet, "/ws", nil)
+	rec := httptest.NewRecorder()
+
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNoContent || !wsCalled {
+		t.Fatalf("ws status = %d called = %v, want 204 and called", rec.Code, wsCalled)
+	}
+}

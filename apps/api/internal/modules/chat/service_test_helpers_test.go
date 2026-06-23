@@ -71,13 +71,40 @@ func (r *fakeRoomLookup) GetRoomForMember(_ context.Context, workspaceID, roomID
 	return roompkg.Room{ID: roomID, WorkspaceID: workspaceID, Type: roompkg.RoomTypeGroup}, nil
 }
 
+type fakeMessagePublisher struct {
+	message   Message
+	err       error
+	onPublish func()
+	calls     int
+}
+
+func (p *fakeMessagePublisher) PublishMessageCreated(_ context.Context, message Message) error {
+	p.calls++
+	p.message = message
+	if p.onPublish != nil {
+		p.onPublish()
+	}
+	return p.err
+}
+
 func newChatServiceForTest(t *testing.T, messages MessageRepository, rooms RoomLookup) *Service {
+	t.Helper()
+	return newChatServiceForTestWithEvents(t, messages, rooms, nil)
+}
+
+func newChatServiceForTestWithEvents(
+	t *testing.T,
+	messages MessageRepository,
+	rooms RoomLookup,
+	events MessagePublisher,
+) *Service {
 	t.Helper()
 	service, err := NewService(ServiceConfig{
 		Messages: messages,
 		Rooms:    rooms,
 		Now:      func() time.Time { return testMessageCreatedAt },
 		NewID:    func() uuid.UUID { return testMessageID },
+		Events:   events,
 	})
 	if err != nil {
 		t.Fatalf("NewService() error = %v", err)

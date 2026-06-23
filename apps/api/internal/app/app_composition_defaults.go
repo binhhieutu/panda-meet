@@ -19,6 +19,9 @@ func defaultRuntimeDeps(deps runtimeDeps) runtimeDeps {
 	if deps.newChatRPCHandler == nil {
 		deps.newChatRPCHandler = newChatRPCHandler
 	}
+	if deps.newChatWSHandler == nil {
+		deps.newChatWSHandler = newChatWSHandler
+	}
 	if deps.newCallRPCHandler == nil {
 		deps.newCallRPCHandler = newCallRPCHandler
 	}

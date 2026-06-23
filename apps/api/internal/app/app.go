@@ -15,6 +15,7 @@ import (
 type routerDeps struct {
 	authHandler http.Handler
 	rpcHandlers []rpcHandlerMount
+	wsHandler   rpcHandlerMount
 }
 
 type rpcHandlerMount struct {
@@ -47,6 +48,17 @@ func WithRPCHandler(path string, handler http.Handler) RouterOption {
 	}
 }
 
+// WithWSHandler mounts the chat realtime websocket handler at /ws.
+func WithWSHandler(handler http.Handler) RouterOption {
+	return withWSHandler("/ws", handler)
+}
+
+func withWSHandler(path string, handler http.Handler) RouterOption {
+	return func(deps *routerDeps) {
+		deps.wsHandler = rpcHandlerMount{path: path, handler: handler}
+	}
+}
+
 // NewRouter builds the API router and shared middleware chain.
 func NewRouter(cfg config.Config, logger *slog.Logger, options ...RouterOption) http.Handler {
 	var deps routerDeps
@@ -62,6 +74,9 @@ func NewRouter(cfg config.Config, logger *slog.Logger, options ...RouterOption) 
 		if mount.path != "" && mount.handler != nil {
 			mux.Handle(mount.path, mount.handler)
 		}
+	}
+	if deps.wsHandler.path != "" && deps.wsHandler.handler != nil {
+		mux.Handle("GET "+deps.wsHandler.path, deps.wsHandler.handler)
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
