@@ -36,7 +36,7 @@ Required API environment variables:
 
 LiveKit local URLs:
 
-- The API returns `ws://127.0.0.1:7880` in join payloads so local host clients can connect to LiveKit.
+- The API returns `ws://127.0.0.1:7880` in join payloads so local clients on the same host can connect to LiveKit.
 - Containers can reach LiveKit on the Compose network at `ws://livekit:7880`; use that value for server-side egress or automation clients that run inside Compose.
 
 Smoke test:
@@ -135,6 +135,8 @@ The Compose stack binds service ports to loopback only (`127.0.0.1`):
 - OpenObserve: `http://127.0.0.1:5080`
 
 LiveKit uses the pinned image `livekit/livekit-server:v1.13.1` and loads `configs/livekit/livekit.local.yaml`. That local config uses Redis at `redis:6379`, API key `devkey`, API secret `devsecretdevsecretdevsecret12`, `LIVEKIT_URL=ws://127.0.0.1:7880` for client join payloads, and `LIVEKIT_TOKEN_TTL_SECONDS=3600` in `panda-api`.
+
+The local LiveKit config sets `rtc.node_ip: 127.0.0.1` and enables loopback candidates so a browser on the same host receives host-reachable ICE candidates through the loopback port mappings. For LAN devices, remote demos, or production, replace this with the server's reachable LAN/public IP or DNS/TLS setup instead of loopback.
 
 Embedded TURN is enabled for local design/dev with TURN/UDP on port `3478`. TURN/TLS is not configured in the local file and is not fully validated on loopback because reliable TURN/TLS requires a real domain and trusted certificate.
 
