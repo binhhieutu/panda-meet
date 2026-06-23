@@ -9,12 +9,16 @@ import (
 )
 
 type Config struct {
-	Env         string `env:"APP_ENV" envDefault:"local"`
-	HTTPAddr    string `env:"HTTP_ADDR" envDefault:":8080"`
-	PublicURL   string `env:"PUBLIC_URL" envDefault:"http://127.0.0.1:8080"`
-	DatabaseURL string `env:"DATABASE_URL,required"`
-	RedisURL    string `env:"REDIS_URL,required"`
-	JWTSecret   string `env:"JWT_SECRET,required"`
+	Env                    string `env:"APP_ENV" envDefault:"local"`
+	HTTPAddr               string `env:"HTTP_ADDR" envDefault:":8080"`
+	PublicURL              string `env:"PUBLIC_URL" envDefault:"http://127.0.0.1:8080"`
+	DatabaseURL            string `env:"DATABASE_URL,required"`
+	RedisURL               string `env:"REDIS_URL,required"`
+	JWTSecret              string `env:"JWT_SECRET,required"`
+	LiveKitURL             string `env:"LIVEKIT_URL"`
+	LiveKitAPIKey          string `env:"LIVEKIT_API_KEY"`
+	LiveKitAPISecret       string `env:"LIVEKIT_API_SECRET"`
+	LiveKitTokenTTLSeconds int    `env:"LIVEKIT_TOKEN_TTL_SECONDS" envDefault:"3600"`
 }
 
 func Load() (Config, error) {
@@ -43,6 +47,18 @@ func (c Config) Validate() error {
 	}
 	if len(c.JWTSecret) < 32 {
 		return errors.New("JWT_SECRET must be at least 32 characters")
+	}
+	if strings.TrimSpace(c.LiveKitURL) == "" {
+		return errors.New("LIVEKIT_URL must not be empty")
+	}
+	if strings.TrimSpace(c.LiveKitAPIKey) == "" {
+		return errors.New("LIVEKIT_API_KEY must not be empty")
+	}
+	if strings.TrimSpace(c.LiveKitAPISecret) == "" {
+		return errors.New("LIVEKIT_API_SECRET must not be empty")
+	}
+	if c.LiveKitTokenTTLSeconds <= 0 {
+		return errors.New("LIVEKIT_TOKEN_TTL_SECONDS must be positive")
 	}
 	return nil
 }
