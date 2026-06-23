@@ -84,6 +84,7 @@ func TestEntRepositoryGetActiveCallForMemberMapsMissingCall(t *testing.T) {
 	userID := uuid.New()
 
 	expectActiveCallQuery(mock, workspaceID, callID, userID).WillReturnRows(expectCallSessionRows())
+	expectAccessibleCallQuery(mock, workspaceID, callID, userID).WillReturnRows(expectCallSessionRows())
 
 	_, err := repo.GetActiveCallForMember(context.Background(), workspaceID, callID, userID)
 	if !errors.Is(err, ErrCallNotFound) {
@@ -105,6 +106,8 @@ func TestEntRepositoryJoinCallRefreshesExistingParticipantAsJoined(t *testing.T)
 	identity := "custom-identity"
 
 	mock.ExpectBegin()
+	expectClaimActiveCallUpdate(mock, workspaceID, callID, userID).
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectActiveCallQuery(mock, workspaceID, callID, userID).
 		WillReturnRows(expectCallSessionRows().AddRow(callID, workspaceID, roomID, liveKitRoomName(workspaceID, callID), "group", "active", userID, entCallTestNow, nil))
 	mock.ExpectQuery(`SELECT (.+) FROM "call_participants" WHERE .*"call_session_id".* AND .*"user_id".*`).
@@ -137,11 +140,10 @@ func TestEntRepositoryEndCallMarksSessionEndedAndCallerLeft(t *testing.T) {
 	endedAt := entCallTestNow.Add(15)
 
 	mock.ExpectBegin()
-	expectActiveCallQuery(mock, workspaceID, callID, userID).
-		WillReturnRows(expectCallSessionRows().AddRow(callID, workspaceID, roomID, liveKitRoomName(workspaceID, callID), "group", "active", userID, entCallTestNow, nil))
-	mock.ExpectExec(`UPDATE "call_sessions" SET .*"status".*, .*"ended_at".* WHERE .*"id".* AND .*"workspace_id"`).
-		WithArgs("ended", endedAt, callID, workspaceID).
+	expectEndActiveCallUpdate(mock, workspaceID, callID, userID, endedAt).
 		WillReturnResult(sqlmock.NewResult(0, 1))
+	expectAccessibleCallQuery(mock, workspaceID, callID, userID).
+		WillReturnRows(expectCallSessionRows().AddRow(callID, workspaceID, roomID, liveKitRoomName(workspaceID, callID), "group", "ended", userID, entCallTestNow, endedAt))
 	mock.ExpectExec(`UPDATE "call_participants" SET .*"status".*, .*"left_at".* WHERE .*"call_session_id".* AND .*"user_id"`).
 		WithArgs("left", endedAt, callID, userID).
 		WillReturnResult(sqlmock.NewResult(0, 1))

@@ -7,12 +7,21 @@ import (
 	"github.com/binhhieutu/panda-meet/apps/api/ent"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/callparticipant"
 	"github.com/binhhieutu/panda-meet/apps/api/ent/callsession"
+	"github.com/binhhieutu/panda-meet/apps/api/ent/predicate"
 	entroom "github.com/binhhieutu/panda-meet/apps/api/ent/room"
 	entroommember "github.com/binhhieutu/panda-meet/apps/api/ent/roommember"
 	"github.com/google/uuid"
 )
 
 func scopedActiveCallQuery(client *ent.Client, workspaceID, callID, userID uuid.UUID) *ent.CallSessionQuery {
+	return scopedCallQuery(client, activeAccessibleCallPredicates(workspaceID, callID, userID)...)
+}
+
+func scopedAccessibleCallQuery(client *ent.Client, workspaceID, callID, userID uuid.UUID) *ent.CallSessionQuery {
+	return scopedCallQuery(client, accessibleCallPredicates(workspaceID, callID, userID)...)
+}
+
+func scopedCallQuery(client *ent.Client, predicates ...predicate.CallSession) *ent.CallSessionQuery {
 	return client.CallSession.Query().
 		Select(
 			callsession.FieldID,
@@ -25,20 +34,72 @@ func scopedActiveCallQuery(client *ent.Client, workspaceID, callID, userID uuid.
 			callsession.FieldStartedAt,
 			callsession.FieldEndedAt,
 		).
-		Where(
-			callsession.WorkspaceID(workspaceID),
-			callsession.StatusEQ(callsession.StatusActive),
-			callsession.ID(callID),
-			callsession.HasRoomWith(entroom.HasRoomMembersWith(entroommember.UserID(userID))),
-		)
+		Where(predicates...)
+}
+
+func activeAccessibleCallPredicates(workspaceID, callID, userID uuid.UUID) []predicate.CallSession {
+	return []predicate.CallSession{
+		callsession.WorkspaceID(workspaceID),
+		callsession.StatusEQ(callsession.StatusActive),
+		callsession.ID(callID),
+		callRoomMemberPredicate(workspaceID, userID),
+	}
+}
+
+func accessibleCallPredicates(workspaceID, callID, userID uuid.UUID) []predicate.CallSession {
+	return []predicate.CallSession{
+		callsession.WorkspaceID(workspaceID),
+		callsession.ID(callID),
+		callRoomMemberPredicate(workspaceID, userID),
+	}
+}
+
+func callRoomMemberPredicate(workspaceID, userID uuid.UUID) predicate.CallSession {
+	return callsession.HasRoomWith(
+		entroom.WorkspaceID(workspaceID),
+		entroom.HasRoomMembersWith(entroommember.UserID(userID)),
+	)
 }
 
 func loadActiveCallForMember(ctx context.Context, client *ent.Client, workspaceID, callID, userID uuid.UUID) (*ent.CallSession, error) {
 	session, err := scopedActiveCallQuery(client, workspaceID, callID, userID).Only(ctx)
 	if ent.IsNotFound(err) {
+		return nil, activeCallUnavailableError(ctx, client, workspaceID, callID, userID)
+	}
+	return session, err
+}
+
+func loadAccessibleCallForMember(ctx context.Context, client *ent.Client, workspaceID, callID, userID uuid.UUID) (*ent.CallSession, error) {
+	session, err := scopedAccessibleCallQuery(client, workspaceID, callID, userID).Only(ctx)
+	if ent.IsNotFound(err) {
 		return nil, ErrCallNotFound
 	}
 	return session, err
+}
+
+func activeCallUnavailableError(ctx context.Context, client *ent.Client, workspaceID, callID, userID uuid.UUID) error {
+	session, err := loadAccessibleCallForMember(ctx, client, workspaceID, callID, userID)
+	if err != nil {
+		return err
+	}
+	if session.Status == callsession.StatusEnded {
+		return ErrCallEnded
+	}
+	return ErrCallNotFound
+}
+
+func claimActiveCallForMember(ctx context.Context, client *ent.Client, workspaceID, callID, userID uuid.UUID) (*ent.CallSession, error) {
+	affected, err := client.CallSession.Update().
+		Where(activeAccessibleCallPredicates(workspaceID, callID, userID)...).
+		SetStatus(callsession.StatusActive).
+		Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if affected == 0 {
+		return nil, activeCallUnavailableError(ctx, client, workspaceID, callID, userID)
+	}
+	return loadActiveCallForMember(ctx, client, workspaceID, callID, userID)
 }
 
 func entCallType(value string) (callsession.Type, error) {

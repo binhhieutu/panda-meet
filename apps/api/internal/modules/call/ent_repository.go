@@ -73,7 +73,7 @@ func (r *EntRepository) JoinCall(ctx context.Context, input JoinCallInput) (Call
 	committed := false
 	defer rollbackEntTx(tx, &committed)
 
-	session, err := loadActiveCallForMember(ctx, tx.Client(), input.WorkspaceID, input.CallID, input.UserID)
+	session, err := claimActiveCallForMember(ctx, tx.Client(), input.WorkspaceID, input.CallID, input.UserID)
 	if err != nil {
 		return CallSession{}, err
 	}
@@ -97,12 +97,8 @@ func (r *EntRepository) EndCall(ctx context.Context, input EndCallInput) (CallSe
 	committed := false
 	defer rollbackEntTx(tx, &committed)
 
-	session, err := loadActiveCallForMember(ctx, tx.Client(), input.WorkspaceID, input.CallID, input.UserID)
-	if err != nil {
-		return CallSession{}, err
-	}
 	affected, err := tx.Client().CallSession.Update().
-		Where(callsession.ID(input.CallID), callsession.WorkspaceID(input.WorkspaceID)).
+		Where(activeAccessibleCallPredicates(input.WorkspaceID, input.CallID, input.UserID)...).
 		SetStatus(callsession.StatusEnded).
 		SetEndedAt(input.EndedAt).
 		Save(ctx)
@@ -110,7 +106,11 @@ func (r *EntRepository) EndCall(ctx context.Context, input EndCallInput) (CallSe
 		return CallSession{}, err
 	}
 	if affected == 0 {
-		return CallSession{}, ErrCallNotFound
+		return CallSession{}, activeCallUnavailableError(ctx, tx.Client(), input.WorkspaceID, input.CallID, input.UserID)
+	}
+	session, err := loadAccessibleCallForMember(ctx, tx.Client(), input.WorkspaceID, input.CallID, input.UserID)
+	if err != nil {
+		return CallSession{}, err
 	}
 	if err := markParticipantLeft(ctx, tx.Client(), mapEntCallSession(session), input.UserID, input.EndedAt); err != nil {
 		return CallSession{}, err

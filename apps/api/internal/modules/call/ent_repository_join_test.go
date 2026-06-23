@@ -18,6 +18,8 @@ func TestEntRepositoryJoinCallCreatesMissingParticipantAsJoined(t *testing.T) {
 	identity := participantIdentity(workspaceID, userID)
 
 	mock.ExpectBegin()
+	expectClaimActiveCallUpdate(mock, workspaceID, callID, userID).
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectActiveCallQuery(mock, workspaceID, callID, userID).
 		WillReturnRows(expectCallSessionRows().AddRow(callID, workspaceID, roomID, liveKitRoomName(workspaceID, callID), "group", "active", userID, entCallTestNow, nil))
 	mock.ExpectQuery(`SELECT (.+) FROM "call_participants" WHERE .*"call_session_id".* AND .*"user_id".*`).

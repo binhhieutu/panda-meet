@@ -56,8 +56,23 @@ func expectCallParticipantRows() *sqlmock.Rows {
 }
 
 func expectActiveCallQuery(mock sqlmock.Sqlmock, workspaceID, callID, userID uuid.UUID) *sqlmock.ExpectedQuery {
-	return mock.ExpectQuery(`SELECT (.+) FROM "call_sessions" WHERE .*"workspace_id".* AND .*"status".* AND .*"id".* AND EXISTS .*"rooms".*EXISTS .*"room_members".*"user_id".*`).
-		WithArgs(workspaceID, CallStatusActive, callID, userID)
+	return mock.ExpectQuery(`SELECT (.+) FROM "call_sessions" WHERE .*"workspace_id".* AND .*"status".* AND .*"id".* AND EXISTS .*"rooms".*"workspace_id".*EXISTS .*"room_members".*"user_id".*`).
+		WithArgs(workspaceID, CallStatusActive, callID, workspaceID, userID)
+}
+
+func expectAccessibleCallQuery(mock sqlmock.Sqlmock, workspaceID, callID, userID uuid.UUID) *sqlmock.ExpectedQuery {
+	return mock.ExpectQuery(`SELECT (.+) FROM "call_sessions" WHERE .*"workspace_id".* AND .*"id".* AND EXISTS .*"rooms".*"workspace_id".*EXISTS .*"room_members".*"user_id".*`).
+		WithArgs(workspaceID, callID, workspaceID, userID)
+}
+
+func expectClaimActiveCallUpdate(mock sqlmock.Sqlmock, workspaceID, callID, userID uuid.UUID) *sqlmock.ExpectedExec {
+	return mock.ExpectExec(`UPDATE "call_sessions" SET "status" = .* WHERE .*"workspace_id".* AND .*"status".* AND .*"id".* AND EXISTS .*"rooms".*"workspace_id".*EXISTS .*"room_members".*"user_id".*`).
+		WithArgs(CallStatusActive, workspaceID, CallStatusActive, callID, workspaceID, userID)
+}
+
+func expectEndActiveCallUpdate(mock sqlmock.Sqlmock, workspaceID, callID, userID uuid.UUID, endedAt time.Time) *sqlmock.ExpectedExec {
+	return mock.ExpectExec(`UPDATE "call_sessions" SET .*"status".*, .*"ended_at".* WHERE .*"workspace_id".* AND .*"status".* AND .*"id".* AND EXISTS .*"rooms".*"workspace_id".*EXISTS .*"room_members".*"user_id".*`).
+		WithArgs(CallStatusEnded, endedAt, workspaceID, CallStatusActive, callID, workspaceID, userID)
 }
 
 type capturedCallUUIDArg struct {
