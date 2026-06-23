@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+.entc/
+.entc.lock
+.env
+.env.local
+.DS_Store

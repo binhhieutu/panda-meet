@@ -3,9 +3,12 @@
 ## Prerequisites
 
 - Go 1.26 installed and available on `PATH`.
+- Node.js and npm installed for the React/Vite demo app.
 - Docker installed with the Compose plugin and a running Docker daemon.
 - PowerShell on Windows for the local smoke script.
 - Optional: `make` installed if using the Makefile convenience targets.
+
+This repository is intentionally structured as a reusable Go backend skeleton first, with Panda Meet as the first product built on top of it. The backend keeps auth, workspace/member, room, chat, call, recording, realtime, and storage concerns in separate modules so future personal projects can reuse the same app composition, config, persistence, observability, and verification shape without inheriting Panda Meet-specific UI decisions.
 
 ## Local API
 
@@ -74,6 +77,65 @@ rtk powershell -NoProfile -ExecutionPolicy Bypass -File scripts/panda-smoke.ps1
 ```
 
 The recording smoke starts a recording for the smoke call, verifies the recording id, active status, LiveKit egress id, and object key, stops the recording, lists recordings again, and requests a presigned playback URL. Normal auth smoke only calls `ListRecordings` and does not require Egress.
+
+## Web Demo
+
+The minimal React/Vite demo app lives in `apps/web`. It is intentionally a product surface, not a landing page: after login it shows workspace members, room chat, realtime WebSocket messages, direct/group call controls, LiveKit connect/microphone controls, and recording start/stop/playback actions.
+
+Install and build:
+
+```powershell
+rtk powershell -NoProfile -Command "Set-Location apps/web; npm install; npm run build"
+```
+
+Run the local dev server:
+
+```powershell
+rtk powershell -NoProfile -Command "Set-Location apps/web; npm run dev"
+```
+
+Open:
+
+```text
+http://127.0.0.1:5173
+```
+
+The app defaults to the seeded demo workspace:
+
+- Workspace: `11111111-1111-4111-8111-111111111111`
+- Email: `alice@panda.test`
+- Password: `PandaMeet123!`
+
+The Vite dev server proxies same-origin `/panda.meet.v1/*` RPC requests and `/ws` WebSocket traffic to `http://127.0.0.1:8080`, so local browser requests do not require backend CORS.
+
+Leave `VITE_PANDA_API_URL` unset for the default Vite proxy flow. Set it only when serving the client behind the same reverse proxy as the API or when the target API is configured to allow that browser origin:
+
+```powershell
+$env:VITE_PANDA_API_URL="http://127.0.0.1:8080"
+rtk powershell -NoProfile -Command "Set-Location apps/web; npm run dev"
+```
+
+Makefile equivalents:
+
+```powershell
+rtk make panda-web-install
+rtk make panda-web-build
+rtk make panda-web-dev
+```
+
+The web demo uses ConnectRPC JSON over HTTP for commands, `GET /ws` for chat realtime, and the LiveKit browser SDK for WebRTC media. Recording controls require the Compose stack to include LiveKit Egress and MinIO.
+
+## MVP Verification
+
+Run the full local verification script from the repository root:
+
+```powershell
+rtk powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-mvp.ps1
+```
+
+The script verifies backend tests, `go vet`, Go module tidiness, YAML parsing when Python/PyYAML is available, PowerShell smoke-script parsing, the React/Vite production build, Docker Compose config when Docker is available, and `git diff --check`. If Docker or PyYAML are not available on the machine, the script prints an explicit `environment-blocked` warning for that check instead of hiding the limitation.
+
+If Go is not on `PATH`, set `PANDA_GO_TOOLCHAIN_BIN` to the directory that contains `go.exe` before running the verifier.
 
 ## Proto And ConnectRPC
 
@@ -182,6 +244,12 @@ Start the foundation stack:
 rtk docker compose -f docker-compose.panda.yml up --build
 ```
 
+The Makefile equivalent is:
+
+```powershell
+rtk make panda-compose-up
+```
+
 The Compose stack binds service ports to loopback only (`127.0.0.1`):
 
 - API: `http://127.0.0.1:8080`
@@ -235,7 +303,19 @@ Replace these values for any shared, remote, or non-local environment; do not re
 
 Committed migration SQL is available at `apps/api/ent/migrate/migrations/202606220001_init.sql`, and Atlas configuration is present for the API schema. There is currently no app migration-runner command such as `cmd/migrate`.
 
-Before running `panda-seed` or auth smoke, apply the committed migration with Atlas or psql against the local PostgreSQL database. Do not run the auth smoke against a database that has not had this migration applied.
+Before running `panda-seed` or auth smoke, apply the committed migration against the local PostgreSQL database. With the Compose stack running, use:
+
+```powershell
+Get-Content -Raw apps/api/ent/migrate/migrations/202606220001_init.sql | rtk docker compose -f docker-compose.panda.yml exec -T postgres psql -U postgres -d panda_meet
+```
+
+Or use the Makefile target:
+
+```powershell
+rtk make panda-db-migrate
+```
+
+Do not run the auth smoke against a database that has not had this migration applied.
 
 ## Seed Demo Data
 
@@ -259,4 +339,6 @@ Password: `PandaMeet123!`
 
 ## Current Slice
 
-This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo workspace/users, generate typed Proto/ConnectRPC contracts, mount AuthService, MemberService, RoomService, ChatService, CallService, and RecordingService through ConnectRPC, create/list rooms through the smoke flow, send/list persisted room chat messages, issue LiveKit join tokens for call-control smoke coverage, list call recordings in normal auth smoke, and optionally start/stop recordings with LiveKit Egress plus MinIO-backed playback URLs. Docker is required for full Compose validation and runtime checks of MinIO, `minio-init`, LiveKit, and LiveKit Egress.
+This MVP proves the reusable Go backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo workspace/users, generate typed Proto/ConnectRPC contracts, mount AuthService, MemberService, RoomService, ChatService, CallService, and RecordingService through ConnectRPC, create/list rooms through the smoke flow, send/list persisted room chat messages, stream chat events over WebSocket, issue LiveKit join tokens for 1-1 and group calls, list call recordings in normal auth smoke, and optionally start/stop recordings with LiveKit Egress plus MinIO-backed playback URLs.
+
+The React/Vite demo app proves the same MVP visually: seeded email/password login, member list, direct/group room creation, simple chat, realtime WebSocket updates, direct/group call start/join/end, LiveKit browser connection, microphone toggling, and recording controls. Docker is required for full runtime checks of PostgreSQL, Redis, MinIO, `minio-init`, LiveKit, LiveKit TURN, LiveKit Egress, and OpenObserve.

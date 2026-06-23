@@ -2,6 +2,9 @@ package database
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -41,6 +44,9 @@ func TestEntExternalSchemaDefinesEnumChecks(t *testing.T) {
 func runEntExternalSchema(t *testing.T) string {
 	t.Helper()
 
+	releaseLock := acquireEntCLock(t, filepath.Join("..", "..", "..", ".entc.lock"))
+	defer releaseLock()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
@@ -67,6 +73,29 @@ func runEntExternalSchema(t *testing.T) string {
 		t.Fatalf("run Ent external schema: %v\n%s", err, string(output))
 	}
 	return string(output)
+}
+
+func acquireEntCLock(t *testing.T, path string) func() {
+	t.Helper()
+
+	deadline := time.Now().Add(60 * time.Second)
+	for {
+		file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if err == nil {
+			_, _ = fmt.Fprintf(file, "%d\n", os.Getpid())
+			_ = file.Close()
+			return func() {
+				_ = os.Remove(path)
+			}
+		}
+		if !errors.Is(err, os.ErrExist) {
+			t.Fatalf("create Ent external schema lock %s: %v", path, err)
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for Ent external schema lock %s", path)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 }
 
 func goToolPath() string {
