@@ -67,17 +67,26 @@ func TestStartDirectCallCreatesDirectCallJoinsStarterAndIssuesToken(t *testing.T
 }
 
 func TestStartGroupCallRejectsInaccessibleRoomAsForbidden(t *testing.T) {
-	env := newCallTestEnv()
-	env.rooms.getRoomErr = roompkg.ErrRoomNotFound
-	service := env.service(t)
-
-	_, _, err := service.StartGroupCall(context.Background(), testWorkspaceID, testGroupRoomID, testCallerID)
-	if !errors.Is(err, ErrForbidden) {
-		t.Fatalf("StartGroupCall() error = %v, want %v", err, ErrForbidden)
+	tests := map[string]error{
+		"room not found": roompkg.ErrRoomNotFound,
+		"forbidden":      roompkg.ErrForbidden,
 	}
-	if env.rooms.getRoomCalls != 1 || env.calls.createCalls != 0 || env.tokens.issueCalls != 0 {
-		t.Fatalf("calls = get:%d create:%d token:%d, want only room lookup",
-			env.rooms.getRoomCalls, env.calls.createCalls, env.tokens.issueCalls)
+
+	for name, roomErr := range tests {
+		t.Run(name, func(t *testing.T) {
+			env := newCallTestEnv()
+			env.rooms.getRoomErr = roomErr
+			service := env.service(t)
+
+			_, _, err := service.StartGroupCall(context.Background(), testWorkspaceID, testGroupRoomID, testCallerID)
+			if !errors.Is(err, ErrForbidden) {
+				t.Fatalf("StartGroupCall() error = %v, want %v", err, ErrForbidden)
+			}
+			if env.rooms.getRoomCalls != 1 || env.calls.createCalls != 0 || env.tokens.issueCalls != 0 {
+				t.Fatalf("calls = get:%d create:%d token:%d, want only room lookup",
+					env.rooms.getRoomCalls, env.calls.createCalls, env.tokens.issueCalls)
+			}
+		})
 	}
 }
 
@@ -131,6 +140,19 @@ func TestJoinCallRejectsEndedCall(t *testing.T) {
 func TestJoinCallRejectsInaccessibleCallAsNotFound(t *testing.T) {
 	env := newCallTestEnv()
 	env.calls.getActiveErr = ErrForbidden
+	service := env.service(t)
+
+	_, _, err := service.JoinCall(context.Background(), testWorkspaceID, testCallID, testCallerID)
+	if !errors.Is(err, ErrCallNotFound) {
+		t.Fatalf("JoinCall() error = %v, want %v", err, ErrCallNotFound)
+	}
+	if env.calls.joinCalls != 0 || env.tokens.issueCalls != 0 {
+		t.Fatalf("calls = join:%d token:%d, want no join side effects", env.calls.joinCalls, env.tokens.issueCalls)
+	}
+}
+
+func TestJoinCallRejectsMissingActiveCallAsNotFound(t *testing.T) {
+	env := newCallTestEnv()
 	service := env.service(t)
 
 	_, _, err := service.JoinCall(context.Background(), testWorkspaceID, testCallID, testCallerID)
