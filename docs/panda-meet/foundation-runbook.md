@@ -18,7 +18,7 @@ rtk powershell -NoProfile -Command "Set-Location apps/api; go test -count=1 ./..
 Run the API directly:
 
 ```powershell
-rtk powershell -NoProfile -Command '$env:APP_ENV="local"; $env:HTTP_ADDR=":8080"; $env:PUBLIC_URL="http://127.0.0.1:8080"; $env:DATABASE_URL="postgres://postgres:postgres@localhost:5433/panda_meet?sslmode=disable"; $env:REDIS_URL="redis://localhost:6380/0"; $env:JWT_SECRET="local-dev-secret-change-me-32-chars"; Set-Location apps/api; go run ./cmd/api'
+rtk powershell -NoProfile -Command '$env:APP_ENV="local"; $env:HTTP_ADDR=":8080"; $env:PUBLIC_URL="http://127.0.0.1:8080"; $env:DATABASE_URL="postgres://postgres:postgres@localhost:5433/panda_meet?sslmode=disable"; $env:REDIS_URL="redis://localhost:6380/0"; $env:JWT_SECRET="local-dev-secret-change-me-32-chars"; $env:LIVEKIT_URL="ws://127.0.0.1:7880"; $env:LIVEKIT_API_KEY="devkey"; $env:LIVEKIT_API_SECRET="devsecretdevsecretdevsecret12"; $env:LIVEKIT_TOKEN_TTL_SECONDS="3600"; Set-Location apps/api; go run ./cmd/api'
 ```
 
 Required API environment variables:
@@ -29,6 +29,10 @@ Required API environment variables:
 - `DATABASE_URL`: PostgreSQL connection string.
 - `REDIS_URL`: Redis connection string.
 - `JWT_SECRET`: signing secret for auth access tokens; must be at least 32 characters.
+- `LIVEKIT_URL`: LiveKit WebSocket URL used in issued join payloads, for example `ws://127.0.0.1:7880`.
+- `LIVEKIT_API_KEY`: LiveKit API key used to sign join tokens.
+- `LIVEKIT_API_SECRET`: LiveKit API secret used to sign join tokens.
+- `LIVEKIT_TOKEN_TTL_SECONDS`: positive token lifetime in seconds; defaults to `3600`.
 
 Smoke test:
 
@@ -45,7 +49,7 @@ $env:PANDA_SMOKE_AUTH="1"
 rtk powershell -NoProfile -ExecutionPolicy Bypass -File scripts/panda-smoke.ps1
 ```
 
-The auth smoke logs in to workspace `11111111-1111-4111-8111-111111111111` as `alice@panda.test` with password `PandaMeet123!`, uses the RPC login access token to list seeded workspace members through ConnectRPC, creates a Bob/Charlie group room, lists rooms through ConnectRPC, verifies `/api/auth/me` with the JSON auth token, refreshes the JSON session, and logs out.
+The auth smoke logs in to workspace `11111111-1111-4111-8111-111111111111` as `alice@panda.test` with password `PandaMeet123!`, uses the RPC login access token to list seeded workspace members through ConnectRPC, creates a Bob/Charlie group room, lists rooms through ConnectRPC, starts a group call for Alice, verifies the returned call and LiveKit join payload, rejoins the same call with the same bearer token, ends the call, verifies the ended status, verifies `/api/auth/me` with the JSON auth token, refreshes the JSON session, and logs out.
 
 ## Proto And ConnectRPC
 
@@ -79,6 +83,14 @@ POST /panda.meet.v1.RoomService/ListRooms
 POST /panda.meet.v1.RoomService/CreateDirectRoom
 POST /panda.meet.v1.RoomService/CreateGroupRoom
 POST /panda.meet.v1.RoomService/GetRoom
+```
+
+The CallService ConnectRPC endpoint is mounted at:
+
+```text
+POST /panda.meet.v1.CallService/StartGroupCall
+POST /panda.meet.v1.CallService/JoinCall
+POST /panda.meet.v1.CallService/EndCall
 ```
 
 The existing `/api/auth/*` JSON endpoints remain available during the MVP build so simple smoke scripts and the first web demo can use either path.
@@ -149,4 +161,4 @@ Password: `PandaMeet123!`
 
 ## Current Slice
 
-This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo workspace/users, generate typed Proto/ConnectRPC contracts, mount AuthService, MemberService, and RoomService through ConnectRPC, and create/list rooms through the smoke flow. It intentionally stops before LiveKit, MinIO, or a web app.
+This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo workspace/users, generate typed Proto/ConnectRPC contracts, mount AuthService, MemberService, RoomService, and CallService through ConnectRPC, create/list rooms through the smoke flow, and issue LiveKit join tokens for call-control smoke coverage. Self-hosted LiveKit Compose/TURN, MinIO, and the web app come in later slices; the next task adds the self-hosted LiveKit/TURN runtime.

@@ -40,7 +40,7 @@ func TestComposeAppRejectsInvalidTokenMaker(t *testing.T) {
 func TestComposeAppReturnsDatabaseOpenError(t *testing.T) {
 	openErr := errors.New("open failed")
 
-	_, _, err := composeApp(context.Background(), testConfig(), testLogger(), runtimeDeps{
+	_, _, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
 		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
 			return nil, openErr
 		},
@@ -54,7 +54,7 @@ func TestComposeAppReturnsDatabaseOpenError(t *testing.T) {
 func TestComposeAppClosesDatabaseWhenAuthEntClientIsNil(t *testing.T) {
 	fakeDB := &fakeAppDatabase{}
 
-	router, cleanup, err := composeApp(context.Background(), testConfig(), testLogger(), runtimeDeps{
+	router, cleanup, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
 		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
 			return fakeDB, nil
 		},
@@ -77,11 +77,33 @@ func TestComposeAppClosesDatabaseWhenAuthEntClientIsNil(t *testing.T) {
 	}
 }
 
+func TestComposeAppClosesDatabaseWhenLiveKitTokenIssuerFails(t *testing.T) {
+	cfg := testCompositionConfig()
+	cfg.LiveKitURL = "http://127.0.0.1:7880"
+	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
+
+	_, _, err := composeApp(context.Background(), cfg, testLogger(), runtimeDeps{
+		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
+			return fakeDB, nil
+		},
+	})
+
+	if err == nil {
+		t.Fatal("composeApp() error is nil, want livekit token issuer error")
+	}
+	if !strings.Contains(err.Error(), "create livekit token issuer") {
+		t.Fatalf("composeApp() error = %v, want livekit token issuer context", err)
+	}
+	if fakeDB.closeCalls != 1 {
+		t.Fatalf("database close calls = %d, want 1", fakeDB.closeCalls)
+	}
+}
+
 func TestComposeAppClosesDatabaseWhenAuthHandlerFails(t *testing.T) {
 	handlerErr := errors.New("handler failed")
 	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
 
-	_, _, err := composeApp(context.Background(), testConfig(), testLogger(), runtimeDeps{
+	_, _, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
 		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
 			return fakeDB, nil
 		},
@@ -102,7 +124,7 @@ func TestComposeAppClosesDatabaseWhenAuthRPCHandlerFails(t *testing.T) {
 	handlerErr := errors.New("rpc handler failed")
 	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
 
-	_, _, err := composeApp(context.Background(), testConfig(), testLogger(), runtimeDeps{
+	_, _, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
 		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
 			return fakeDB, nil
 		},
@@ -128,7 +150,7 @@ func TestComposeAppMountsAuthHandlerWithoutRealDatabase(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	router, cleanup, err := composeApp(context.Background(), testConfig(), testLogger(), runtimeDeps{
+	router, cleanup, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
 		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
 			return fakeDB, nil
 		},
@@ -158,7 +180,7 @@ func TestComposeAppMountsAuthRPCHandlerWithoutRealDatabase(t *testing.T) {
 	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
 	rpcCalled := false
 
-	router, cleanup, err := composeApp(context.Background(), testConfig(), testLogger(), runtimeDeps{
+	router, cleanup, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
 		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
 			return fakeDB, nil
 		},

@@ -17,6 +17,18 @@ function Assert-NonEmpty {
   }
 }
 
+function Assert-CallEnded {
+  param(
+    $Value,
+    [string]$Name
+  )
+
+  if ($Value -eq "CALL_STATUS_ENDED" -or $Value -eq 2 -or [string]$Value -eq "2") {
+    return
+  }
+  throw "$Name is '$Value', want CALL_STATUS_ENDED or 2"
+}
+
 $health = Invoke-WebRequest -Uri "$baseUrl/healthz" -UseBasicParsing
 if ($health.StatusCode -ne 200 -or $health.Content -ne "ok`n") {
   throw "healthz failed with status $($health.StatusCode) and body '$($health.Content)'"
@@ -80,6 +92,37 @@ if ($env:PANDA_SMOKE_AUTH -eq "1") {
   if ($rooms.Count -lt 1) {
     throw "room rpc returned $($rooms.Count) rooms, want at least 1"
   }
+
+  $startGroupCallBody = @{
+    roomId = $groupRoom.room.id
+  } | ConvertTo-Json
+  $startGroupCall = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.CallService/StartGroupCall" -ContentType "application/json" -Headers $rpcHeaders -Body $startGroupCallBody
+  Assert-NonEmpty $startGroupCall.call.id "start group call id"
+  Assert-NonEmpty $startGroupCall.call.livekitRoomName "start group call livekitRoomName"
+  Assert-NonEmpty $startGroupCall.livekit.token "start group call livekit token"
+  Assert-NonEmpty $startGroupCall.livekit.roomName "start group call livekit roomName"
+  Assert-NonEmpty $startGroupCall.livekit.url "start group call livekit url"
+
+  $callID = $startGroupCall.call.id
+  $joinCallBody = @{
+    callSessionId = $callID
+  } | ConvertTo-Json
+  $joinCall = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.CallService/JoinCall" -ContentType "application/json" -Headers $rpcHeaders -Body $joinCallBody
+  if ($joinCall.call.id -ne $callID) {
+    throw "join call returned call id '$($joinCall.call.id)', want '$callID'"
+  }
+  Assert-NonEmpty $joinCall.livekit.token "join call livekit token"
+  Assert-NonEmpty $joinCall.livekit.roomName "join call livekit roomName"
+  Assert-NonEmpty $joinCall.livekit.url "join call livekit url"
+
+  $endCallBody = @{
+    callSessionId = $callID
+  } | ConvertTo-Json
+  $endCall = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.CallService/EndCall" -ContentType "application/json" -Headers $rpcHeaders -Body $endCallBody
+  if ($endCall.call.id -ne $callID) {
+    throw "end call returned call id '$($endCall.call.id)', want '$callID'"
+  }
+  Assert-CallEnded $endCall.call.status "end call status"
 
   $me = Invoke-RestMethod -Method Get -Uri "$baseUrl/api/auth/me" -Headers @{ Authorization = "Bearer $($login.access_token)" }
   if ($me.email -ne $email) {
