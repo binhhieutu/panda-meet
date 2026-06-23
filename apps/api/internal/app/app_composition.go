@@ -30,12 +30,13 @@ type appDatabase interface {
 }
 
 type runtimeDeps struct {
-	openDatabase        func(context.Context, database.Config) (appDatabase, error)
-	newAuthHandler      func(*authmodule.Service, *platformauth.TokenMaker) (http.Handler, error)
-	newAuthRPCHandler   func(*authmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
-	newMemberRPCHandler func(*membermodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
-	newRoomRPCHandler   func(*roommodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
-	newCallRPCHandler   callRPCHandlerFactory
+	openDatabase           func(context.Context, database.Config) (appDatabase, error)
+	newAuthHandler         func(*authmodule.Service, *platformauth.TokenMaker) (http.Handler, error)
+	newAuthRPCHandler      func(*authmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
+	newMemberRPCHandler    func(*membermodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
+	newRoomRPCHandler      func(*roommodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
+	newCallRPCHandler      callRPCHandlerFactory
+	newRecordingRPCHandler recordingRPCHandlerFactory
 }
 
 type entDatabase struct {
@@ -126,6 +127,11 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		closeErr := db.Close()
 		return nil, nil, errors.Join(fmt.Errorf("create call rpc handler: %w", err), closeErr)
 	}
+	recordingRPCPath, recordingRPCHandler, err := newRecordingRuntime(cfg, authClient, tokenMaker, deps.newRecordingRPCHandler)
+	if err != nil {
+		closeErr := db.Close()
+		return nil, nil, errors.Join(err, closeErr)
+	}
 
 	cleanup := func() error {
 		return db.Close()
@@ -138,6 +144,7 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		WithRPCHandler(memberRPCPath, memberRPCHandler),
 		WithRPCHandler(roomRPCPath, roomRPCHandler),
 		WithRPCHandler(callRPCPath, callRPCHandler),
+		WithRPCHandler(recordingRPCPath, recordingRPCHandler),
 	), cleanup, nil
 }
 

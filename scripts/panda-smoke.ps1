@@ -29,6 +29,47 @@ function Assert-CallEnded {
   throw "$Name is '$Value', want CALL_STATUS_ENDED or 2"
 }
 
+function Assert-RecordingActive {
+  param(
+    $Value,
+    [string]$Name
+  )
+
+  if ($Value -eq "RECORDING_STATUS_ACTIVE" -or $Value -eq 2 -or [string]$Value -eq "2") {
+    return
+  }
+  throw "$Name is '$Value', want RECORDING_STATUS_ACTIVE or 2"
+}
+
+function Assert-RecordingCompleted {
+  param(
+    $Value,
+    [string]$Name
+  )
+
+  if ($Value -eq "RECORDING_STATUS_COMPLETED" -or $Value -eq 3 -or [string]$Value -eq "3") {
+    return
+  }
+  throw "$Name is '$Value', want RECORDING_STATUS_COMPLETED or 3"
+}
+
+function Get-JsonArray {
+  param(
+    $Object,
+    [string]$PropertyName,
+    [string]$Name
+  )
+
+  $property = $Object.PSObject.Properties[$PropertyName]
+  if ($null -eq $property) {
+    return @()
+  }
+  if ($property.Value -isnot [array]) {
+    throw "$Name is '$($property.Value.GetType().FullName)', want JSON array"
+  }
+  return @($property.Value)
+}
+
 $health = Invoke-WebRequest -Uri "$baseUrl/healthz" -UseBasicParsing
 if ($health.StatusCode -ne 200 -or $health.Content -ne "ok`n") {
   throw "healthz failed with status $($health.StatusCode) and body '$($health.Content)'"
@@ -114,6 +155,40 @@ if ($env:PANDA_SMOKE_AUTH -eq "1") {
   Assert-NonEmpty $joinCall.livekit.token "join call livekit token"
   Assert-NonEmpty $joinCall.livekit.roomName "join call livekit roomName"
   Assert-NonEmpty $joinCall.livekit.url "join call livekit url"
+
+  $listRecordingsBody = @{
+    callSessionId = $callID
+  } | ConvertTo-Json
+  $listRecordings = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.RecordingService/ListRecordings" -ContentType "application/json" -Headers $rpcHeaders -Body $listRecordingsBody
+  [void](Get-JsonArray $listRecordings "recordings" "list recordings recordings")
+
+  if ($env:PANDA_SMOKE_RECORDING -eq "1") {
+    $startRecording = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.RecordingService/StartRecording" -ContentType "application/json" -Headers $rpcHeaders -Body $listRecordingsBody
+    Assert-NonEmpty $startRecording.recording.id "start recording id"
+    Assert-NonEmpty $startRecording.recording.egressId "start recording egressId"
+    Assert-NonEmpty $startRecording.recording.objectKey "start recording objectKey"
+    Assert-RecordingActive $startRecording.recording.status "start recording status"
+
+    $recordingID = $startRecording.recording.id
+    $stopRecordingBody = @{
+      recordingId = $recordingID
+    } | ConvertTo-Json
+    $stopRecording = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.RecordingService/StopRecording" -ContentType "application/json" -Headers $rpcHeaders -Body $stopRecordingBody
+    if ($stopRecording.recording.id -ne $recordingID) {
+      throw "stop recording returned recording id '$($stopRecording.recording.id)', want '$recordingID'"
+    }
+    Assert-RecordingCompleted $stopRecording.recording.status "stop recording status"
+    Assert-NonEmpty $stopRecording.recording.objectKey "stop recording objectKey"
+
+    $recordingListAfterStop = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.RecordingService/ListRecordings" -ContentType "application/json" -Headers $rpcHeaders -Body $listRecordingsBody
+    $recordingsAfterStop = Get-JsonArray $recordingListAfterStop "recordings" "recording list after stop recordings"
+    if ($recordingsAfterStop.Count -lt 1) {
+      throw "recording list after stop returned 0 recordings, want at least 1"
+    }
+
+    $playback = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.RecordingService/GetRecordingPlaybackUrl" -ContentType "application/json" -Headers $rpcHeaders -Body $stopRecordingBody
+    Assert-NonEmpty $playback.url "recording playback url"
+  }
 
   $endCallBody = @{
     callSessionId = $callID
