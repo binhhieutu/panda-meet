@@ -45,7 +45,7 @@ $env:PANDA_SMOKE_AUTH="1"
 rtk powershell -NoProfile -ExecutionPolicy Bypass -File scripts/panda-smoke.ps1
 ```
 
-The auth smoke logs in to workspace `11111111-1111-4111-8111-111111111111` as `alice@panda.test` with password `PandaMeet123!`, verifies `/api/auth/me`, refreshes the session, lists seeded workspace members through ConnectRPC, creates a Bob/Charlie group room, lists rooms through ConnectRPC, and logs out.
+The auth smoke logs in to workspace `11111111-1111-4111-8111-111111111111` as `alice@panda.test` with password `PandaMeet123!`, uses the RPC login access token to list seeded workspace members through ConnectRPC, creates a Bob/Charlie group room, lists rooms through ConnectRPC, verifies `/api/auth/me` with the JSON auth token, refreshes the JSON session, and logs out.
 
 ## Proto And ConnectRPC
 
