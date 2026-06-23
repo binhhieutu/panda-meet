@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	roompkg "github.com/binhhieutu/panda-meet/apps/api/internal/modules/room"
 	platformauth "github.com/binhhieutu/panda-meet/apps/api/internal/platform/auth"
@@ -13,9 +14,16 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+const wsWriteTimeout = 5 * time.Second
+
 // RoomLister lists rooms visible to an authenticated user.
 type RoomLister interface {
 	ListRooms(ctx context.Context, workspaceID, userID uuid.UUID) ([]roompkg.Room, error)
+}
+
+type eventWriter interface {
+	SetWriteDeadline(time.Time) error
+	WriteJSON(any) error
 }
 
 // WSHandlerConfig contains dependencies for the chat websocket handler.
@@ -97,7 +105,7 @@ func (h *wsHandler) streamEvents(ctx context.Context, conn *websocket.Conn, subs
 			if !ok {
 				return
 			}
-			if err := conn.WriteJSON(event); err != nil {
+			if err := writeEvent(conn, event, time.Now); err != nil {
 				return
 			}
 		case <-closed:
@@ -106,6 +114,13 @@ func (h *wsHandler) streamEvents(ctx context.Context, conn *websocket.Conn, subs
 			return
 		}
 	}
+}
+
+func writeEvent(writer eventWriter, event MessageCreatedEvent, now func() time.Time) error {
+	if err := writer.SetWriteDeadline(now().Add(wsWriteTimeout)); err != nil {
+		return err
+	}
+	return writer.WriteJSON(event)
 }
 
 func wsAuthHeader(r *http.Request) http.Header {

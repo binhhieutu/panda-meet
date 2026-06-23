@@ -82,6 +82,26 @@ func TestWSHandlerAcceptsQueryTokenAndReceivesSubscribedRoomEvent(t *testing.T) 
 	}
 }
 
+func TestWriteEventSetsBoundedWriteDeadline(t *testing.T) {
+	now := time.Date(2026, 6, 23, 10, 0, 0, 0, time.UTC)
+	writer := &fakeEventWriter{}
+	event := newMessageCreatedEvent(testChatMessage(testRoomID))
+
+	if err := writeEvent(writer, event, func() time.Time { return now }); err != nil {
+		t.Fatalf("writeEvent() error = %v", err)
+	}
+	if !writer.deadline.Equal(now.Add(wsWriteTimeout)) {
+		t.Fatalf("write deadline = %s, want %s", writer.deadline, now.Add(wsWriteTimeout))
+	}
+	if !writer.deadlineBeforeWrite || writer.writes != 1 {
+		t.Fatalf("write order = deadlineBeforeWrite:%v writes:%d, want deadline before one write",
+			writer.deadlineBeforeWrite, writer.writes)
+	}
+	if got, ok := writer.event.(MessageCreatedEvent); !ok || got.Type != event.Type {
+		t.Fatalf("written event = %#v, want message-created event", writer.event)
+	}
+}
+
 type fakeWSRoomLister struct {
 	workspaceID uuid.UUID
 	userID      uuid.UUID
@@ -98,6 +118,25 @@ func (l *fakeWSRoomLister) ListRooms(_ context.Context, workspaceID, userID uuid
 		return nil, l.err
 	}
 	return l.rooms, nil
+}
+
+type fakeEventWriter struct {
+	deadline            time.Time
+	deadlineBeforeWrite bool
+	writes              int
+	event               any
+}
+
+func (w *fakeEventWriter) SetWriteDeadline(deadline time.Time) error {
+	w.deadline = deadline
+	return nil
+}
+
+func (w *fakeEventWriter) WriteJSON(event any) error {
+	w.deadlineBeforeWrite = !w.deadline.IsZero()
+	w.writes++
+	w.event = event
+	return nil
 }
 
 func newTestWSHandler(t *testing.T, hub *Hub, rooms RoomLister, tokenMaker *platformauth.TokenMaker) http.Handler {
