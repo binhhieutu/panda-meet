@@ -88,11 +88,17 @@ func wantLiveKitRoomName(workspaceID, callID uuid.UUID) string {
 }
 
 type fakeRoomRepository struct {
-	directRoom        roompkg.Room
-	getRoom           roompkg.Room
-	getRoomErr        error
-	ensureDirectCalls int
-	getRoomCalls      int
+	directRoom            roompkg.Room
+	getRoom               roompkg.Room
+	getRoomErr            error
+	ensureDirectCalls     int
+	getRoomCalls          int
+	lastEnsureWorkspaceID uuid.UUID
+	lastEnsureUserID      uuid.UUID
+	lastEnsurePeerID      uuid.UUID
+	lastGetWorkspaceID    uuid.UUID
+	lastGetRoomID         uuid.UUID
+	lastGetUserID         uuid.UUID
 }
 
 func newFakeRoomRepository() *fakeRoomRepository {
@@ -102,15 +108,43 @@ func newFakeRoomRepository() *fakeRoomRepository {
 	}
 }
 
-func (r *fakeRoomRepository) EnsureDirectRoom(_ context.Context, _, _, _ uuid.UUID) (roompkg.Room, error) {
+func (r *fakeRoomRepository) EnsureDirectRoom(_ context.Context, workspaceID, userID, peerID uuid.UUID) (roompkg.Room, error) {
 	r.ensureDirectCalls++
+	r.lastEnsureWorkspaceID = workspaceID
+	r.lastEnsureUserID = userID
+	r.lastEnsurePeerID = peerID
 	return r.directRoom, nil
 }
 
-func (r *fakeRoomRepository) GetRoomForMember(_ context.Context, _, _, _ uuid.UUID) (roompkg.Room, error) {
+func (r *fakeRoomRepository) GetRoomForMember(_ context.Context, workspaceID, roomID, userID uuid.UUID) (roompkg.Room, error) {
 	r.getRoomCalls++
+	r.lastGetWorkspaceID = workspaceID
+	r.lastGetRoomID = roomID
+	r.lastGetUserID = userID
 	if r.getRoomErr != nil {
 		return roompkg.Room{}, r.getRoomErr
 	}
 	return r.getRoom, nil
+}
+
+func assertEnsureDirectRoomInput(t *testing.T, env *callTestEnv, workspaceID, userID, peerID uuid.UUID) {
+	t.Helper()
+	if env.rooms.lastEnsureWorkspaceID != workspaceID ||
+		env.rooms.lastEnsureUserID != userID ||
+		env.rooms.lastEnsurePeerID != peerID {
+		t.Fatalf("EnsureDirectRoom() input = %s/%s/%s, want %s/%s/%s",
+			env.rooms.lastEnsureWorkspaceID, env.rooms.lastEnsureUserID, env.rooms.lastEnsurePeerID,
+			workspaceID, userID, peerID)
+	}
+}
+
+func assertGetRoomForMemberInput(t *testing.T, env *callTestEnv, workspaceID, roomID, userID uuid.UUID) {
+	t.Helper()
+	if env.rooms.lastGetWorkspaceID != workspaceID ||
+		env.rooms.lastGetRoomID != roomID ||
+		env.rooms.lastGetUserID != userID {
+		t.Fatalf("GetRoomForMember() input = %s/%s/%s, want %s/%s/%s",
+			env.rooms.lastGetWorkspaceID, env.rooms.lastGetRoomID, env.rooms.lastGetUserID,
+			workspaceID, roomID, userID)
+	}
 }

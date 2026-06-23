@@ -30,8 +30,9 @@ type TokenIssuer interface {
 
 // CreateCallInput carries call creation data to repositories.
 type CreateCallInput struct {
-	WorkspaceID     uuid.UUID
-	RoomID          uuid.UUID
+	WorkspaceID uuid.UUID
+	RoomID      uuid.UUID
+	// LiveKitRoomName may be empty; ID-generating repositories persist the deterministic panda-{workspaceID}-{callID} name.
 	LiveKitRoomName string
 	Type            string
 	StartedBy       uuid.UUID
