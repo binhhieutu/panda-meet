@@ -88,6 +88,7 @@ POST /panda.meet.v1.RoomService/GetRoom
 The CallService ConnectRPC endpoint is mounted at:
 
 ```text
+POST /panda.meet.v1.CallService/StartDirectCall
 POST /panda.meet.v1.CallService/StartGroupCall
 POST /panda.meet.v1.CallService/JoinCall
 POST /panda.meet.v1.CallService/EndCall
