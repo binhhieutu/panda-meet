@@ -36,7 +36,7 @@ func NewPresigner(config Config) (*Presigner, error) {
 		Credentials: credentials.NewStaticCredentialsProvider(config.AccessKey, config.SecretKey, ""),
 	}
 	s3Client := s3.NewFromConfig(awsConfig, func(options *s3.Options) {
-		options.BaseEndpoint = aws.String(config.Endpoint)
+		options.BaseEndpoint = aws.String(config.PublicEndpoint)
 		options.UsePathStyle = config.ForcePathStyle
 	})
 
@@ -47,7 +47,7 @@ func NewPresigner(config Config) (*Presigner, error) {
 	}, nil
 }
 
-// PlaybackURL returns a presigned GET URL with the public endpoint host.
+// PlaybackURL returns a presigned GET URL for the public storage endpoint.
 func (p *Presigner) PlaybackURL(ctx context.Context, objectKey string) (string, error) {
 	objectKey = strings.TrimSpace(objectKey)
 	if objectKey == "" {
@@ -62,13 +62,7 @@ func (p *Presigner) PlaybackURL(ctx context.Context, objectKey string) (string, 
 		return "", fmt.Errorf("presign storage object: %w", err)
 	}
 
-	signedURL, err := url.Parse(request.URL)
-	if err != nil {
-		return "", fmt.Errorf("parse presigned storage url: %w", err)
-	}
-	signedURL.Scheme = p.publicEndpoint.Scheme
-	signedURL.Host = p.publicEndpoint.Host
-	return signedURL.String(), nil
+	return request.URL, nil
 }
 
 func trimConfig(config Config) Config {

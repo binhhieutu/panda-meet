@@ -3,10 +3,12 @@ package livekit
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	platformstorage "github.com/binhhieutu/panda-meet/apps/api/internal/platform/storage"
 	livekitproto "github.com/livekit/protocol/livekit"
+	"github.com/twitchtv/twirp"
 )
 
 func TestStartRoomCompositeRecordingBuildsRequest(t *testing.T) {
@@ -103,6 +105,42 @@ func TestStopRecordingCallsEgressClient(t *testing.T) {
 	}
 	if fake.stopID != "egress-123" {
 		t.Fatalf("stopID = %q, want egress-123", fake.stopID)
+	}
+}
+
+func TestLiveKitEgressAPIAddsRecordAuthorizationHeader(t *testing.T) {
+	api := &liveKitEgressAPI{
+		apiKey:    "devkey",
+		apiSecret: "devsecretdevsecretdevsecret12",
+	}
+
+	ctx, err := api.withRecordAuth(context.Background())
+	if err != nil {
+		t.Fatalf("withRecordAuth() error = %v", err)
+	}
+	headers, ok := twirp.HTTPRequestHeaders(ctx)
+	if !ok {
+		t.Fatal("HTTPRequestHeaders missing from context")
+	}
+	authHeader := headers.Get("Authorization")
+	if !strings.HasPrefix(authHeader, "Bearer ") {
+		t.Fatalf("Authorization = %q, want bearer token", authHeader)
+	}
+}
+
+func TestLiveKitHTTPURLConvertsWebSocketSchemes(t *testing.T) {
+	tests := map[string]string{
+		"ws://livekit:7880":            "http://livekit:7880",
+		"wss://livekit.example.test":   "https://livekit.example.test",
+		"http://livekit.internal:7880": "http://livekit.internal:7880",
+	}
+
+	for input, want := range tests {
+		t.Run(input, func(t *testing.T) {
+			if got := liveKitHTTPURL(input); got != want {
+				t.Fatalf("liveKitHTTPURL(%q) = %q, want %q", input, got, want)
+			}
+		})
 	}
 }
 

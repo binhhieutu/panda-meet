@@ -65,6 +65,9 @@ func TestPlaybackURLUsesPublicEndpointForSignedURL(t *testing.T) {
 	if strings.Contains(rawURL, "minio:9000") {
 		t.Fatalf("PlaybackURL() = %q, must not expose internal endpoint", rawURL)
 	}
+	if parsed.Query().Get("X-Amz-Credential") == "" {
+		t.Fatal("X-Amz-Credential is empty")
+	}
 	if parsed.Path != "/panda-recordings/recordings/workspace/call.mp4" {
 		t.Fatalf("Path = %q, want bucket/object path", parsed.Path)
 	}
