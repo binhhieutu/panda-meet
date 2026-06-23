@@ -11,7 +11,6 @@ import (
 	"github.com/binhhieutu/panda-meet/apps/api/ent"
 	authmodule "github.com/binhhieutu/panda-meet/apps/api/internal/modules/auth"
 	platformauth "github.com/binhhieutu/panda-meet/apps/api/internal/platform/auth"
-	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/database"
 )
 
 func TestComposeAppRejectsInvalidTokenMaker(t *testing.T) {
@@ -20,10 +19,7 @@ func TestComposeAppRejectsInvalidTokenMaker(t *testing.T) {
 	opened := false
 
 	_, _, err := composeApp(context.Background(), cfg, testLogger(), runtimeDeps{
-		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
-			opened = true
-			return &fakeAppDatabase{}, nil
-		},
+		openDatabase: openTrackedFakeAppDatabase(&fakeAppDatabase{}, &opened),
 	})
 
 	if err == nil {
@@ -41,9 +37,7 @@ func TestComposeAppReturnsDatabaseOpenError(t *testing.T) {
 	openErr := errors.New("open failed")
 
 	_, _, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
-		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
-			return nil, openErr
-		},
+		openDatabase: failOpenDatabase(openErr),
 	})
 
 	if !errors.Is(err, openErr) {
@@ -55,9 +49,7 @@ func TestComposeAppClosesDatabaseWhenAuthEntClientIsNil(t *testing.T) {
 	fakeDB := &fakeAppDatabase{}
 
 	router, cleanup, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
-		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
-			return fakeDB, nil
-		},
+		openDatabase: openFakeAppDatabase(fakeDB),
 	})
 
 	if err == nil {
@@ -83,9 +75,7 @@ func TestComposeAppClosesDatabaseWhenLiveKitTokenIssuerFails(t *testing.T) {
 	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
 
 	_, _, err := composeApp(context.Background(), cfg, testLogger(), runtimeDeps{
-		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
-			return fakeDB, nil
-		},
+		openDatabase: openFakeAppDatabase(fakeDB),
 	})
 
 	if err == nil {
@@ -104,9 +94,7 @@ func TestComposeAppClosesDatabaseWhenAuthHandlerFails(t *testing.T) {
 	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
 
 	_, _, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
-		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
-			return fakeDB, nil
-		},
+		openDatabase: openFakeAppDatabase(fakeDB),
 		newAuthHandler: func(*authmodule.Service, *platformauth.TokenMaker) (http.Handler, error) {
 			return nil, handlerErr
 		},
@@ -125,9 +113,7 @@ func TestComposeAppClosesDatabaseWhenAuthRPCHandlerFails(t *testing.T) {
 	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
 
 	_, _, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
-		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
-			return fakeDB, nil
-		},
+		openDatabase: openFakeAppDatabase(fakeDB),
 		newAuthRPCHandler: func(*authmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error) {
 			return "", nil, handlerErr
 		},
@@ -151,9 +137,7 @@ func TestComposeAppMountsAuthHandlerWithoutRealDatabase(t *testing.T) {
 	})
 
 	router, cleanup, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
-		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
-			return fakeDB, nil
-		},
+		openDatabase: openFakeAppDatabase(fakeDB),
 		newAuthHandler: func(*authmodule.Service, *platformauth.TokenMaker) (http.Handler, error) {
 			return authHandler, nil
 		},
@@ -181,9 +165,7 @@ func TestComposeAppMountsAuthRPCHandlerWithoutRealDatabase(t *testing.T) {
 	rpcCalled := false
 
 	router, cleanup, err := composeApp(context.Background(), testCompositionConfig(), testLogger(), runtimeDeps{
-		openDatabase: func(context.Context, database.Config) (appDatabase, error) {
-			return fakeDB, nil
-		},
+		openDatabase: openFakeAppDatabase(fakeDB),
 		newAuthRPCHandler: func(*authmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error) {
 			return "/panda.meet.v1.AuthService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				rpcCalled = true

@@ -11,12 +11,10 @@ import (
 	"github.com/binhhieutu/panda-meet/apps/api/ent"
 	"github.com/binhhieutu/panda-meet/apps/api/internal/config"
 	authmodule "github.com/binhhieutu/panda-meet/apps/api/internal/modules/auth"
-	callmodule "github.com/binhhieutu/panda-meet/apps/api/internal/modules/call"
 	membermodule "github.com/binhhieutu/panda-meet/apps/api/internal/modules/member"
 	roommodule "github.com/binhhieutu/panda-meet/apps/api/internal/modules/room"
 	platformauth "github.com/binhhieutu/panda-meet/apps/api/internal/platform/auth"
 	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/database"
-	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/livekit"
 )
 
 const (
@@ -37,7 +35,7 @@ type runtimeDeps struct {
 	newAuthRPCHandler   func(*authmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
 	newMemberRPCHandler func(*membermodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
 	newRoomRPCHandler   func(*roommodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
-	newCallRPCHandler   func(*callmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
+	newCallRPCHandler   callRPCHandlerFactory
 }
 
 type entDatabase struct {
@@ -81,12 +79,7 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		return nil, nil, errors.Join(errors.New("auth ent client is nil"), closeErr)
 	}
 
-	liveKitTokenIssuer, err := livekit.NewTokenIssuer(livekit.Config{
-		URL:       cfg.LiveKitURL,
-		APIKey:    cfg.LiveKitAPIKey,
-		APISecret: cfg.LiveKitAPISecret,
-		TokenTTL:  time.Duration(cfg.LiveKitTokenTTLSeconds) * time.Second,
-	}, nil)
+	liveKitTokenIssuer, err := newLiveKitTokenIssuer(cfg)
 	if err != nil {
 		closeErr := db.Close()
 		return nil, nil, errors.Join(fmt.Errorf("create livekit token issuer: %w", err), closeErr)
@@ -123,11 +116,7 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		closeErr := db.Close()
 		return nil, nil, errors.Join(fmt.Errorf("create room rpc handler: %w", err), closeErr)
 	}
-	callService, err := callmodule.NewService(callmodule.ServiceConfig{
-		Rooms:  roomRepository,
-		Calls:  callmodule.NewEntRepository(authClient),
-		Tokens: liveKitTokenIssuer,
-	})
+	callService, err := newCallService(authClient, roomRepository, liveKitTokenIssuer)
 	if err != nil {
 		closeErr := db.Close()
 		return nil, nil, errors.Join(fmt.Errorf("create call service: %w", err), closeErr)
@@ -195,9 +184,4 @@ func newMemberRPCHandler(service *membermodule.Service, tokenMaker *platformauth
 // newRoomRPCHandler adapts the room RPC constructor to the app seam.
 func newRoomRPCHandler(service *roommodule.Service, tokenMaker *platformauth.TokenMaker) (string, http.Handler, error) {
 	return roommodule.NewRPCHandler(service, tokenMaker)
-}
-
-// newCallRPCHandler adapts the call RPC constructor to the app seam.
-func newCallRPCHandler(service *callmodule.Service, tokenMaker *platformauth.TokenMaker) (string, http.Handler, error) {
-	return callmodule.NewRPCHandler(service, tokenMaker)
 }

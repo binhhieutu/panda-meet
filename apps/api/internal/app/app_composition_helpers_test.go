@@ -1,10 +1,12 @@
 package app
 
 import (
+	"context"
 	"io"
 	"log/slog"
 
 	"github.com/binhhieutu/panda-meet/apps/api/internal/config"
+	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/database"
 )
 
 func testLogger() *slog.Logger {
@@ -18,6 +20,25 @@ func testCompositionConfig() config.Config {
 	cfg.LiveKitAPISecret = "devsecretdevsecretdevsecret12"
 	cfg.LiveKitTokenTTLSeconds = 3600
 	return cfg
+}
+
+func openFakeAppDatabase(db appDatabase) func(context.Context, database.Config) (appDatabase, error) {
+	return func(context.Context, database.Config) (appDatabase, error) {
+		return db, nil
+	}
+}
+
+func openTrackedFakeAppDatabase(db appDatabase, opened *bool) func(context.Context, database.Config) (appDatabase, error) {
+	return func(context.Context, database.Config) (appDatabase, error) {
+		*opened = true
+		return db, nil
+	}
+}
+
+func failOpenDatabase(err error) func(context.Context, database.Config) (appDatabase, error) {
+	return func(context.Context, database.Config) (appDatabase, error) {
+		return nil, err
+	}
 }
 
 type fakeAppDatabase struct {
