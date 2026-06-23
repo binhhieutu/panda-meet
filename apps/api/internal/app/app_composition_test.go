@@ -3,8 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -187,22 +185,4 @@ func TestComposeAppMountsAuthRPCHandlerWithoutRealDatabase(t *testing.T) {
 	if rec.Code != http.StatusNoContent || !rpcCalled {
 		t.Fatalf("rpc status = %d called = %v, want 204 and called", rec.Code, rpcCalled)
 	}
-}
-
-func testLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
-}
-
-type fakeAppDatabase struct {
-	closeCalls int
-	client     authEntClient
-}
-
-func (d *fakeAppDatabase) authClient() authEntClient {
-	return d.client
-}
-
-func (d *fakeAppDatabase) Close() error {
-	d.closeCalls++
-	return nil
 }

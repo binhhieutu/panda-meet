@@ -45,7 +45,7 @@ $env:PANDA_SMOKE_AUTH="1"
 rtk powershell -NoProfile -ExecutionPolicy Bypass -File scripts/panda-smoke.ps1
 ```
 
-The auth smoke logs in to workspace `11111111-1111-4111-8111-111111111111` as `alice@panda.test` with password `PandaMeet123!`, verifies `/api/auth/me`, refreshes the session, and logs out.
+The auth smoke logs in to workspace `11111111-1111-4111-8111-111111111111` as `alice@panda.test` with password `PandaMeet123!`, verifies `/api/auth/me`, refreshes the session, lists seeded workspace members through ConnectRPC, creates a Bob/Charlie group room, lists rooms through ConnectRPC, and logs out.
 
 ## Proto And ConnectRPC
 
@@ -64,6 +64,21 @@ POST /panda.meet.v1.AuthService/Login
 POST /panda.meet.v1.AuthService/RefreshToken
 POST /panda.meet.v1.AuthService/Logout
 POST /panda.meet.v1.AuthService/Me
+```
+
+The MemberService ConnectRPC endpoint is mounted at:
+
+```text
+POST /panda.meet.v1.MemberService/ListMembers
+```
+
+The RoomService ConnectRPC endpoint is mounted at:
+
+```text
+POST /panda.meet.v1.RoomService/ListRooms
+POST /panda.meet.v1.RoomService/CreateDirectRoom
+POST /panda.meet.v1.RoomService/CreateGroupRoom
+POST /panda.meet.v1.RoomService/GetRoom
 ```
 
 The existing `/api/auth/*` JSON endpoints remain available during the MVP build so simple smoke scripts and the first web demo can use either path.
@@ -134,4 +149,4 @@ Password: `PandaMeet123!`
 
 ## Current Slice
 
-This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo data, generate typed Proto/ConnectRPC contracts, mount AuthService through ConnectRPC, and fit into a loopback-bound local Compose foundation with PostgreSQL, Redis, and OpenObserve. It intentionally stops before LiveKit, MinIO, or a web app.
+This slice proves the reusable backend skeleton can boot, validate config, expose `/healthz` and `/readyz`, hash passwords, issue JWT access tokens, attach request IDs, define Ent/PostgreSQL migrations, open an Ent-backed database handle, seed demo workspace/member/room data, generate typed Proto/ConnectRPC contracts, mount AuthService, MemberService, and RoomService through ConnectRPC, and fit into a loopback-bound local Compose foundation with PostgreSQL, Redis, and OpenObserve. It intentionally stops before LiveKit, MinIO, or a web app.

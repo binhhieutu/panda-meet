@@ -13,9 +13,13 @@ import (
 )
 
 type routerDeps struct {
-	authHandler    http.Handler
-	authRPCPath    string
-	authRPCHandler http.Handler
+	authHandler http.Handler
+	rpcHandlers []rpcHandlerMount
+}
+
+type rpcHandlerMount struct {
+	path    string
+	handler http.Handler
 }
 
 // RouterOption configures optional route dependencies for NewRouter.
@@ -30,9 +34,16 @@ func WithAuthHandler(handler http.Handler) RouterOption {
 
 // WithAuthRPCHandler mounts the generated AuthService RPC handler at its route path.
 func WithAuthRPCHandler(path string, handler http.Handler) RouterOption {
+	return WithRPCHandler(path, handler)
+}
+
+// WithRPCHandler mounts a generated ConnectRPC handler at its route path.
+func WithRPCHandler(path string, handler http.Handler) RouterOption {
 	return func(deps *routerDeps) {
-		deps.authRPCPath = path
-		deps.authRPCHandler = handler
+		deps.rpcHandlers = append(deps.rpcHandlers, rpcHandlerMount{
+			path:    path,
+			handler: handler,
+		})
 	}
 }
 
@@ -47,8 +58,10 @@ func NewRouter(cfg config.Config, logger *slog.Logger, options ...RouterOption) 
 	if deps.authHandler != nil {
 		mux.Handle("/api/auth/", deps.authHandler)
 	}
-	if deps.authRPCPath != "" && deps.authRPCHandler != nil {
-		mux.Handle(deps.authRPCPath, deps.authRPCHandler)
+	for _, mount := range deps.rpcHandlers {
+		if mount.path != "" && mount.handler != nil {
+			mux.Handle(mount.path, mount.handler)
+		}
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")

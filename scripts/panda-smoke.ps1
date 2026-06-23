@@ -50,6 +50,37 @@ if ($env:PANDA_SMOKE_AUTH -eq "1") {
   Assert-NonEmpty $rpcLogin.session.accessToken "connectrpc access token"
   Assert-NonEmpty $rpcLogin.session.refreshToken "connectrpc refresh token"
 
+  $rpcHeaders = @{ Authorization = "Bearer $($rpcLogin.session.accessToken)" }
+  $memberList = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.MemberService/ListMembers" -ContentType "application/json" -Headers $rpcHeaders -Body "{}"
+  $members = @()
+  if ($null -ne $memberList.members) {
+    $members = @($memberList.members)
+  }
+  if ($members.Count -lt 3) {
+    throw "member rpc returned $($members.Count) members, want at least 3"
+  }
+
+  $bob = $members | Where-Object { $_.user.email -eq "bob@panda.test" } | Select-Object -First 1
+  $charlie = $members | Where-Object { $_.user.email -eq "charlie@panda.test" } | Select-Object -First 1
+  Assert-NonEmpty $bob.user.id "bob user id"
+  Assert-NonEmpty $charlie.user.id "charlie user id"
+
+  $groupRoomBody = @{
+    name = "Smoke group $(Get-Date -Format 'yyyyMMddHHmmss')"
+    memberUserIds = @($bob.user.id, $charlie.user.id)
+  } | ConvertTo-Json -Depth 4
+  $groupRoom = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.RoomService/CreateGroupRoom" -ContentType "application/json" -Headers $rpcHeaders -Body $groupRoomBody
+  Assert-NonEmpty $groupRoom.room.id "group room id"
+
+  $roomList = Invoke-RestMethod -Method Post -Uri "$baseUrl/panda.meet.v1.RoomService/ListRooms" -ContentType "application/json" -Headers $rpcHeaders -Body "{}"
+  $rooms = @()
+  if ($null -ne $roomList.rooms) {
+    $rooms = @($roomList.rooms)
+  }
+  if ($rooms.Count -lt 1) {
+    throw "room rpc returned $($rooms.Count) rooms, want at least 1"
+  }
+
   $me = Invoke-RestMethod -Method Get -Uri "$baseUrl/api/auth/me" -Headers @{ Authorization = "Bearer $($login.access_token)" }
   if ($me.email -ne $email) {
     throw "auth me returned email '$($me.email)', want '$email'"

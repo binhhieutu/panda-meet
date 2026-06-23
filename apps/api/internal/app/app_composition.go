@@ -11,6 +11,8 @@ import (
 	"github.com/binhhieutu/panda-meet/apps/api/ent"
 	"github.com/binhhieutu/panda-meet/apps/api/internal/config"
 	authmodule "github.com/binhhieutu/panda-meet/apps/api/internal/modules/auth"
+	membermodule "github.com/binhhieutu/panda-meet/apps/api/internal/modules/member"
+	roommodule "github.com/binhhieutu/panda-meet/apps/api/internal/modules/room"
 	platformauth "github.com/binhhieutu/panda-meet/apps/api/internal/platform/auth"
 	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/database"
 )
@@ -28,9 +30,11 @@ type appDatabase interface {
 }
 
 type runtimeDeps struct {
-	openDatabase      func(context.Context, database.Config) (appDatabase, error)
-	newAuthHandler    func(*authmodule.Service, *platformauth.TokenMaker) (http.Handler, error)
-	newAuthRPCHandler func(*authmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
+	openDatabase        func(context.Context, database.Config) (appDatabase, error)
+	newAuthHandler      func(*authmodule.Service, *platformauth.TokenMaker) (http.Handler, error)
+	newAuthRPCHandler   func(*authmodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
+	newMemberRPCHandler func(*membermodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
+	newRoomRPCHandler   func(*roommodule.Service, *platformauth.TokenMaker) (string, http.Handler, error)
 }
 
 type entDatabase struct {
@@ -47,6 +51,12 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 	}
 	if deps.newAuthRPCHandler == nil {
 		deps.newAuthRPCHandler = newAuthRPCHandler
+	}
+	if deps.newMemberRPCHandler == nil {
+		deps.newMemberRPCHandler = newMemberRPCHandler
+	}
+	if deps.newRoomRPCHandler == nil {
+		deps.newRoomRPCHandler = newRoomRPCHandler
 	}
 
 	tokenMaker, err := platformauth.NewTokenMaker(cfg.JWTSecret, "panda-meet-api")
@@ -65,23 +75,35 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		return nil, nil, errors.Join(errors.New("auth ent client is nil"), closeErr)
 	}
 
-	repository := authmodule.NewEntRepository(authClient)
-	service := authmodule.NewService(authmodule.ServiceConfig{
-		Users:      repository,
-		Tokens:     repository,
+	authRepository := authmodule.NewEntRepository(authClient)
+	authService := authmodule.NewService(authmodule.ServiceConfig{
+		Users:      authRepository,
+		Tokens:     authRepository,
 		TokenMaker: tokenMaker,
 		AccessTTL:  defaultAccessTokenTTL,
 		RefreshTTL: defaultRefreshTokenTTL,
 	})
-	authHandler, err := deps.newAuthHandler(service, tokenMaker)
+	authHandler, err := deps.newAuthHandler(authService, tokenMaker)
 	if err != nil {
 		closeErr := db.Close()
 		return nil, nil, errors.Join(fmt.Errorf("create auth handler: %w", err), closeErr)
 	}
-	authRPCPath, authRPCHandler, err := deps.newAuthRPCHandler(service, tokenMaker)
+	authRPCPath, authRPCHandler, err := deps.newAuthRPCHandler(authService, tokenMaker)
 	if err != nil {
 		closeErr := db.Close()
 		return nil, nil, errors.Join(fmt.Errorf("create auth rpc handler: %w", err), closeErr)
+	}
+	memberService := membermodule.NewService(membermodule.NewEntRepository(authClient))
+	memberRPCPath, memberRPCHandler, err := deps.newMemberRPCHandler(memberService, tokenMaker)
+	if err != nil {
+		closeErr := db.Close()
+		return nil, nil, errors.Join(fmt.Errorf("create member rpc handler: %w", err), closeErr)
+	}
+	roomService := roommodule.NewService(roommodule.NewEntRepository(authClient))
+	roomRPCPath, roomRPCHandler, err := deps.newRoomRPCHandler(roomService, tokenMaker)
+	if err != nil {
+		closeErr := db.Close()
+		return nil, nil, errors.Join(fmt.Errorf("create room rpc handler: %w", err), closeErr)
 	}
 
 	cleanup := func() error {
@@ -92,6 +114,8 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		logger,
 		WithAuthHandler(authHandler),
 		WithAuthRPCHandler(authRPCPath, authRPCHandler),
+		WithRPCHandler(memberRPCPath, memberRPCHandler),
+		WithRPCHandler(roomRPCPath, roomRPCHandler),
 	), cleanup, nil
 }
 
@@ -128,4 +152,14 @@ func newAuthHTTPHandler(service *authmodule.Service, tokenMaker *platformauth.To
 // newAuthRPCHandler adapts the auth RPC constructor to the app seam.
 func newAuthRPCHandler(service *authmodule.Service, tokenMaker *platformauth.TokenMaker) (string, http.Handler, error) {
 	return authmodule.NewRPCHandler(service, tokenMaker)
+}
+
+// newMemberRPCHandler adapts the member RPC constructor to the app seam.
+func newMemberRPCHandler(service *membermodule.Service, tokenMaker *platformauth.TokenMaker) (string, http.Handler, error) {
+	return membermodule.NewRPCHandler(service, tokenMaker)
+}
+
+// newRoomRPCHandler adapts the room RPC constructor to the app seam.
+func newRoomRPCHandler(service *roommodule.Service, tokenMaker *platformauth.TokenMaker) (string, http.Handler, error) {
+	return roommodule.NewRPCHandler(service, tokenMaker)
 }
