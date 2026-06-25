@@ -4,6 +4,7 @@ dist/
 *.log
 .entc/
 .entc.lock
+.worktrees/
 .env
 .env.local
 .DS_Store
