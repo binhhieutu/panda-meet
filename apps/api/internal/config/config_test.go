@@ -102,6 +102,54 @@ func TestLoadDefaultsRecordingStorageConfig(t *testing.T) {
 	}
 }
 
+func TestLoadDefaultsDatabasePoolConfig(t *testing.T) {
+	setRequiredEnv(t)
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if cfg.DBMaxOpenConns != 70 {
+		t.Fatalf("DBMaxOpenConns = %d, want 70", cfg.DBMaxOpenConns)
+	}
+	if cfg.DBMaxIdleConns != 20 {
+		t.Fatalf("DBMaxIdleConns = %d, want 20", cfg.DBMaxIdleConns)
+	}
+	if cfg.DBConnMaxLifetimeSeconds != 1800 {
+		t.Fatalf("DBConnMaxLifetimeSeconds = %d, want 1800", cfg.DBConnMaxLifetimeSeconds)
+	}
+	if cfg.DBConnMaxIdleTimeSeconds != 300 {
+		t.Fatalf("DBConnMaxIdleTimeSeconds = %d, want 300", cfg.DBConnMaxIdleTimeSeconds)
+	}
+}
+
+func TestLoadUsesDatabasePoolEnvironment(t *testing.T) {
+	setRequiredEnv(t)
+	t.Setenv("DB_MAX_OPEN_CONNS", "42")
+	t.Setenv("DB_MAX_IDLE_CONNS", "11")
+	t.Setenv("DB_CONN_MAX_LIFETIME_SECONDS", "900")
+	t.Setenv("DB_CONN_MAX_IDLE_TIME_SECONDS", "120")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if cfg.DBMaxOpenConns != 42 {
+		t.Fatalf("DBMaxOpenConns = %d, want 42", cfg.DBMaxOpenConns)
+	}
+	if cfg.DBMaxIdleConns != 11 {
+		t.Fatalf("DBMaxIdleConns = %d, want 11", cfg.DBMaxIdleConns)
+	}
+	if cfg.DBConnMaxLifetimeSeconds != 900 {
+		t.Fatalf("DBConnMaxLifetimeSeconds = %d, want 900", cfg.DBConnMaxLifetimeSeconds)
+	}
+	if cfg.DBConnMaxIdleTimeSeconds != 120 {
+		t.Fatalf("DBConnMaxIdleTimeSeconds = %d, want 120", cfg.DBConnMaxIdleTimeSeconds)
+	}
+}
+
 func TestValidateDefaultsLiveKitServerURL(t *testing.T) {
 	cfg := validConfig()
 	cfg.LiveKitServerURL = ""
@@ -123,6 +171,27 @@ func TestValidateRejectsInvalidBaseConfig(t *testing.T) {
 		"invalid livekit scheme":     func(cfg *Config) { cfg.LiveKitURL = "http://livekit:7880" },
 		"missing livekit api key":    func(cfg *Config) { cfg.LiveKitAPIKey = " " },
 		"missing livekit api secret": func(cfg *Config) { cfg.LiveKitAPISecret = " " },
+	}
+
+	for name, mutate := range tests {
+		t.Run(name, func(t *testing.T) {
+			cfg := validConfig()
+			mutate(&cfg)
+
+			if err := cfg.Validate(); err == nil {
+				t.Fatal("Validate() error = nil, want error")
+			}
+		})
+	}
+}
+
+func TestValidateRejectsInvalidDatabasePoolConfig(t *testing.T) {
+	tests := map[string]func(*Config){
+		"non-positive max open":        func(cfg *Config) { cfg.DBMaxOpenConns = 0 },
+		"negative max idle":            func(cfg *Config) { cfg.DBMaxIdleConns = -1 },
+		"idle greater than open":       func(cfg *Config) { cfg.DBMaxOpenConns = 10; cfg.DBMaxIdleConns = 11 },
+		"negative connection lifetime": func(cfg *Config) { cfg.DBConnMaxLifetimeSeconds = -1 },
+		"negative connection idle":     func(cfg *Config) { cfg.DBConnMaxIdleTimeSeconds = -1 },
 	}
 
 	for name, mutate := range tests {

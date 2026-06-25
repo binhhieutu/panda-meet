@@ -10,25 +10,29 @@ import (
 )
 
 type Config struct {
-	Env                    string `env:"APP_ENV" envDefault:"local"`
-	HTTPAddr               string `env:"HTTP_ADDR" envDefault:":8080"`
-	PublicURL              string `env:"PUBLIC_URL" envDefault:"http://127.0.0.1:8080"`
-	DatabaseURL            string `env:"DATABASE_URL,required"`
-	RedisURL               string `env:"REDIS_URL,required"`
-	JWTSecret              string `env:"JWT_SECRET,required"`
-	LiveKitURL             string `env:"LIVEKIT_URL"`
-	LiveKitServerURL       string `env:"LIVEKIT_SERVER_URL"`
-	LiveKitAPIKey          string `env:"LIVEKIT_API_KEY"`
-	LiveKitAPISecret       string `env:"LIVEKIT_API_SECRET"`
-	LiveKitTokenTTLSeconds int    `env:"LIVEKIT_TOKEN_TTL_SECONDS" envDefault:"3600"`
-	S3Endpoint             string `env:"S3_ENDPOINT"`
-	S3PublicEndpoint       string `env:"S3_PUBLIC_ENDPOINT"`
-	S3Region               string `env:"S3_REGION" envDefault:"us-east-1"`
-	S3Bucket               string `env:"S3_BUCKET"`
-	S3AccessKey            string `env:"S3_ACCESS_KEY"`
-	S3SecretKey            string `env:"S3_SECRET_KEY"`
-	S3ForcePathStyle       bool   `env:"S3_FORCE_PATH_STYLE" envDefault:"true"`
-	S3PresignTTLSeconds    int    `env:"S3_PRESIGN_TTL_SECONDS" envDefault:"900"`
+	Env                      string `env:"APP_ENV" envDefault:"local"`
+	HTTPAddr                 string `env:"HTTP_ADDR" envDefault:":8080"`
+	PublicURL                string `env:"PUBLIC_URL" envDefault:"http://127.0.0.1:8080"`
+	DatabaseURL              string `env:"DATABASE_URL,required"`
+	DBMaxOpenConns           int    `env:"DB_MAX_OPEN_CONNS" envDefault:"70"`
+	DBMaxIdleConns           int    `env:"DB_MAX_IDLE_CONNS" envDefault:"20"`
+	DBConnMaxLifetimeSeconds int    `env:"DB_CONN_MAX_LIFETIME_SECONDS" envDefault:"1800"`
+	DBConnMaxIdleTimeSeconds int    `env:"DB_CONN_MAX_IDLE_TIME_SECONDS" envDefault:"300"`
+	RedisURL                 string `env:"REDIS_URL,required"`
+	JWTSecret                string `env:"JWT_SECRET,required"`
+	LiveKitURL               string `env:"LIVEKIT_URL"`
+	LiveKitServerURL         string `env:"LIVEKIT_SERVER_URL"`
+	LiveKitAPIKey            string `env:"LIVEKIT_API_KEY"`
+	LiveKitAPISecret         string `env:"LIVEKIT_API_SECRET"`
+	LiveKitTokenTTLSeconds   int    `env:"LIVEKIT_TOKEN_TTL_SECONDS" envDefault:"3600"`
+	S3Endpoint               string `env:"S3_ENDPOINT"`
+	S3PublicEndpoint         string `env:"S3_PUBLIC_ENDPOINT"`
+	S3Region                 string `env:"S3_REGION" envDefault:"us-east-1"`
+	S3Bucket                 string `env:"S3_BUCKET"`
+	S3AccessKey              string `env:"S3_ACCESS_KEY"`
+	S3SecretKey              string `env:"S3_SECRET_KEY"`
+	S3ForcePathStyle         bool   `env:"S3_FORCE_PATH_STYLE" envDefault:"true"`
+	S3PresignTTLSeconds      int    `env:"S3_PRESIGN_TTL_SECONDS" envDefault:"900"`
 }
 
 func Load() (Config, error) {
@@ -59,6 +63,9 @@ func (c *Config) Validate() error {
 	if strings.TrimSpace(c.DatabaseURL) == "" {
 		return errors.New("DATABASE_URL must not be empty")
 	}
+	if err := validateDatabasePoolConfig(*c); err != nil {
+		return err
+	}
 	if strings.TrimSpace(c.RedisURL) == "" {
 		return errors.New("REDIS_URL must not be empty")
 	}
@@ -69,6 +76,25 @@ func (c *Config) Validate() error {
 		return err
 	}
 	return validateStorageConfig(*c)
+}
+
+func validateDatabasePoolConfig(c Config) error {
+	if c.DBMaxOpenConns <= 0 {
+		return errors.New("DB_MAX_OPEN_CONNS must be positive")
+	}
+	if c.DBMaxIdleConns < 0 {
+		return errors.New("DB_MAX_IDLE_CONNS must be non-negative")
+	}
+	if c.DBMaxIdleConns > c.DBMaxOpenConns {
+		return errors.New("DB_MAX_IDLE_CONNS must be less than or equal to DB_MAX_OPEN_CONNS")
+	}
+	if c.DBConnMaxLifetimeSeconds < 0 {
+		return errors.New("DB_CONN_MAX_LIFETIME_SECONDS must be non-negative")
+	}
+	if c.DBConnMaxIdleTimeSeconds < 0 {
+		return errors.New("DB_CONN_MAX_IDLE_TIME_SECONDS must be non-negative")
+	}
+	return nil
 }
 
 func validateLiveKitConfig(c Config) error {
