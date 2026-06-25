@@ -37,6 +37,8 @@ func (RoomMember) Annotations() []schema.Annotation {
 func (RoomMember) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("room_id", "user_id").Unique(),
+		index.Fields("user_id", "room_id").
+			StorageKey("room_members_user_id_room_id"),
 	}
 }
 

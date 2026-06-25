@@ -1,7 +1,7 @@
 GO ?= go
 PANDA_API_DIR := apps/api
 PANDA_WEB_DIR := apps/web
-PANDA_MIGRATION_FILE := apps/api/ent/migrate/migrations/202606220001_init.sql
+PANDA_MIGRATIONS_DIR := apps/api/ent/migrate/migrations
 
 .PHONY: panda-api-test panda-api-run panda-api-tidy panda-api-generate panda-proto panda-seed
 
@@ -32,7 +32,11 @@ panda-compose-up:
 	docker compose -f docker-compose.panda.yml up --build
 
 panda-db-migrate:
-	docker compose -f docker-compose.panda.yml exec -T postgres psql -U postgres -d panda_meet < $(PANDA_MIGRATION_FILE)
+	@set -e; \
+	for migration in $(PANDA_MIGRATIONS_DIR)/*.sql; do \
+		echo "Applying $$migration"; \
+		docker compose -f docker-compose.panda.yml exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d panda_meet < "$$migration"; \
+	done
 
 panda-smoke:
 	powershell -NoProfile -ExecutionPolicy Bypass -File scripts/panda-smoke.ps1

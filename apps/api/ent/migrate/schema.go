@@ -225,6 +225,13 @@ var (
 				OnDelete:   schema.NoAction,
 			},
 		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "rooms_workspace_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{RoomsColumns[5], RoomsColumns[3], RoomsColumns[0]},
+			},
+		},
 	}
 	// RoomMembersColumns holds the columns for the "room_members" table.
 	RoomMembersColumns = []*schema.Column{
@@ -258,6 +265,11 @@ var (
 				Name:    "roommember_room_id_user_id",
 				Unique:  true,
 				Columns: []*schema.Column{RoomMembersColumns[3], RoomMembersColumns[4]},
+			},
+			{
+				Name:    "room_members_user_id_room_id",
+				Unique:  false,
+				Columns: []*schema.Column{RoomMembersColumns[4], RoomMembersColumns[3]},
 			},
 		},
 	}
