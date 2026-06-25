@@ -84,6 +84,9 @@ func writeMappedError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusUnauthorized, "invalid_credentials", "invalid credentials")
 	case errors.Is(err, ErrInvalidRefreshToken):
 		writeError(w, http.StatusUnauthorized, "invalid_refresh_token", "invalid refresh token")
+	case errors.Is(err, ErrLoginOverloaded):
+		w.Header().Set("Retry-After", "1")
+		writeError(w, http.StatusTooManyRequests, "login_overloaded", "login temporarily overloaded")
 	case errors.Is(err, ErrUnauthorized), errors.Is(err, platformauth.ErrInvalidToken):
 		writeError(w, http.StatusUnauthorized, "unauthorized", "unauthorized")
 	case errors.Is(err, ErrUserNotFound):

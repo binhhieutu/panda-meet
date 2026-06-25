@@ -93,6 +93,11 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		TokenMaker: tokenMaker,
 		AccessTTL:  defaultAccessTokenTTL,
 		RefreshTTL: defaultRefreshTokenTTL,
+		LoginBackpressure: authmodule.LoginBackpressureConfig{
+			MaxConcurrent: cfg.AuthLoginMaxConcurrent,
+			QueueLimit:    cfg.AuthLoginQueueLimit,
+			QueueTimeout:  time.Duration(cfg.AuthLoginQueueTimeoutMillis) * time.Millisecond,
+		},
 	})
 	authHandler, err := deps.newAuthHandler(authService, tokenMaker)
 	if err != nil {
@@ -117,29 +122,33 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		closeErr := db.Close()
 		return nil, nil, errors.Join(fmt.Errorf("create room rpc handler: %w", err), closeErr)
 	}
-	chat, err := newChatRuntime(authClient, roomRepository, roomService, tokenMaker, deps)
+	chat, err := newChatRuntime(ctx, cfg, authClient, roomRepository, roomService, tokenMaker, deps)
 	if err != nil {
 		closeErr := db.Close()
 		return nil, nil, errors.Join(err, closeErr)
 	}
 	callService, err := newCallService(authClient, roomRepository, liveKitTokenIssuer)
 	if err != nil {
-		closeErr := db.Close()
+		closeErr := errors.Join(chat.cleanup(), db.Close())
 		return nil, nil, errors.Join(fmt.Errorf("create call service: %w", err), closeErr)
 	}
 	callRPCPath, callRPCHandler, err := deps.newCallRPCHandler(callService, tokenMaker)
 	if err != nil {
-		closeErr := db.Close()
+		closeErr := errors.Join(chat.cleanup(), db.Close())
 		return nil, nil, errors.Join(fmt.Errorf("create call rpc handler: %w", err), closeErr)
 	}
 	recordingRPCPath, recordingRPCHandler, err := newRecordingRuntime(cfg, authClient, tokenMaker, deps.newRecordingRPCHandler)
 	if err != nil {
-		closeErr := db.Close()
+		closeErr := errors.Join(chat.cleanup(), db.Close())
 		return nil, nil, errors.Join(err, closeErr)
 	}
 
 	cleanup := func() error {
-		return db.Close()
+		var chatErr error
+		if chat.cleanup != nil {
+			chatErr = chat.cleanup()
+		}
+		return errors.Join(chatErr, db.Close())
 	}
 	routerOptions := []RouterOption{
 		WithAuthHandler(authHandler),

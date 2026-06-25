@@ -13,6 +13,8 @@ var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	// ErrInvalidRefreshToken is returned when a refresh token cannot be used.
 	ErrInvalidRefreshToken = errors.New("invalid refresh token")
+	// ErrLoginOverloaded is returned when password login is temporarily saturated.
+	ErrLoginOverloaded = errors.New("login temporarily overloaded")
 	// ErrUnauthorized is returned when a request lacks valid auth state.
 	ErrUnauthorized = errors.New("unauthorized")
 	// ErrUserNotFound is returned when a current-user lookup cannot find the user.

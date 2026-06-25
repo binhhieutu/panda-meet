@@ -124,6 +124,53 @@ func TestLoadDefaultsDatabasePoolConfig(t *testing.T) {
 	}
 }
 
+func TestLoadDefaultsAuthLoginBackpressureConfig(t *testing.T) {
+	setRequiredEnv(t)
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if cfg.AuthLoginMaxConcurrent != 0 {
+		t.Fatalf("AuthLoginMaxConcurrent = %d, want 0", cfg.AuthLoginMaxConcurrent)
+	}
+	if cfg.AuthLoginQueueLimit != 96 {
+		t.Fatalf("AuthLoginQueueLimit = %d, want 96", cfg.AuthLoginQueueLimit)
+	}
+	if cfg.AuthLoginQueueTimeoutMillis != 3000 {
+		t.Fatalf("AuthLoginQueueTimeoutMillis = %d, want 3000", cfg.AuthLoginQueueTimeoutMillis)
+	}
+}
+
+func TestLoadDefaultsChatEventConfig(t *testing.T) {
+	setRequiredEnv(t)
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if cfg.ChatEventWorkers != 0 {
+		t.Fatalf("ChatEventWorkers = %d, want 0", cfg.ChatEventWorkers)
+	}
+	if cfg.ChatEventQueueSize != 1024 {
+		t.Fatalf("ChatEventQueueSize = %d, want 1024", cfg.ChatEventQueueSize)
+	}
+	if cfg.ChatEventPublishTimeoutMillis != 500 {
+		t.Fatalf("ChatEventPublishTimeoutMillis = %d, want 500", cfg.ChatEventPublishTimeoutMillis)
+	}
+	if cfg.ChatEventShutdownTimeoutMillis != 2000 {
+		t.Fatalf("ChatEventShutdownTimeoutMillis = %d, want 2000", cfg.ChatEventShutdownTimeoutMillis)
+	}
+	if cfg.ChatRoomAccessCacheTTLMillis != 2000 {
+		t.Fatalf("ChatRoomAccessCacheTTLMillis = %d, want 2000", cfg.ChatRoomAccessCacheTTLMillis)
+	}
+	if cfg.ChatSendMaxConcurrent != 64 {
+		t.Fatalf("ChatSendMaxConcurrent = %d, want 64", cfg.ChatSendMaxConcurrent)
+	}
+}
+
 func TestLoadUsesDatabasePoolEnvironment(t *testing.T) {
 	setRequiredEnv(t)
 	t.Setenv("DB_MAX_OPEN_CONNS", "42")
@@ -147,6 +194,62 @@ func TestLoadUsesDatabasePoolEnvironment(t *testing.T) {
 	}
 	if cfg.DBConnMaxIdleTimeSeconds != 120 {
 		t.Fatalf("DBConnMaxIdleTimeSeconds = %d, want 120", cfg.DBConnMaxIdleTimeSeconds)
+	}
+}
+
+func TestLoadUsesAuthLoginBackpressureEnvironment(t *testing.T) {
+	setRequiredEnv(t)
+	t.Setenv("AUTH_LOGIN_MAX_CONCURRENT", "6")
+	t.Setenv("AUTH_LOGIN_QUEUE_LIMIT", "96")
+	t.Setenv("AUTH_LOGIN_QUEUE_TIMEOUT_MS", "1500")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if cfg.AuthLoginMaxConcurrent != 6 {
+		t.Fatalf("AuthLoginMaxConcurrent = %d, want 6", cfg.AuthLoginMaxConcurrent)
+	}
+	if cfg.AuthLoginQueueLimit != 96 {
+		t.Fatalf("AuthLoginQueueLimit = %d, want 96", cfg.AuthLoginQueueLimit)
+	}
+	if cfg.AuthLoginQueueTimeoutMillis != 1500 {
+		t.Fatalf("AuthLoginQueueTimeoutMillis = %d, want 1500", cfg.AuthLoginQueueTimeoutMillis)
+	}
+}
+
+func TestLoadUsesChatEventEnvironment(t *testing.T) {
+	setRequiredEnv(t)
+	t.Setenv("CHAT_EVENT_WORKERS", "4")
+	t.Setenv("CHAT_EVENT_QUEUE_SIZE", "2048")
+	t.Setenv("CHAT_EVENT_PUBLISH_TIMEOUT_MS", "750")
+	t.Setenv("CHAT_EVENT_SHUTDOWN_TIMEOUT_MS", "3000")
+	t.Setenv("CHAT_ROOM_ACCESS_CACHE_TTL_MS", "1500")
+	t.Setenv("CHAT_SEND_MAX_CONCURRENT", "32")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if cfg.ChatEventWorkers != 4 {
+		t.Fatalf("ChatEventWorkers = %d, want 4", cfg.ChatEventWorkers)
+	}
+	if cfg.ChatEventQueueSize != 2048 {
+		t.Fatalf("ChatEventQueueSize = %d, want 2048", cfg.ChatEventQueueSize)
+	}
+	if cfg.ChatEventPublishTimeoutMillis != 750 {
+		t.Fatalf("ChatEventPublishTimeoutMillis = %d, want 750", cfg.ChatEventPublishTimeoutMillis)
+	}
+	if cfg.ChatEventShutdownTimeoutMillis != 3000 {
+		t.Fatalf("ChatEventShutdownTimeoutMillis = %d, want 3000", cfg.ChatEventShutdownTimeoutMillis)
+	}
+	if cfg.ChatRoomAccessCacheTTLMillis != 1500 {
+		t.Fatalf("ChatRoomAccessCacheTTLMillis = %d, want 1500", cfg.ChatRoomAccessCacheTTLMillis)
+	}
+	if cfg.ChatSendMaxConcurrent != 32 {
+		t.Fatalf("ChatSendMaxConcurrent = %d, want 32", cfg.ChatSendMaxConcurrent)
 	}
 }
 
@@ -192,6 +295,47 @@ func TestValidateRejectsInvalidDatabasePoolConfig(t *testing.T) {
 		"idle greater than open":       func(cfg *Config) { cfg.DBMaxOpenConns = 10; cfg.DBMaxIdleConns = 11 },
 		"negative connection lifetime": func(cfg *Config) { cfg.DBConnMaxLifetimeSeconds = -1 },
 		"negative connection idle":     func(cfg *Config) { cfg.DBConnMaxIdleTimeSeconds = -1 },
+	}
+
+	for name, mutate := range tests {
+		t.Run(name, func(t *testing.T) {
+			cfg := validConfig()
+			mutate(&cfg)
+
+			if err := cfg.Validate(); err == nil {
+				t.Fatal("Validate() error = nil, want error")
+			}
+		})
+	}
+}
+
+func TestValidateRejectsInvalidAuthLoginBackpressureConfig(t *testing.T) {
+	tests := map[string]func(*Config){
+		"negative max concurrent": func(cfg *Config) { cfg.AuthLoginMaxConcurrent = -1 },
+		"negative queue limit":    func(cfg *Config) { cfg.AuthLoginQueueLimit = -1 },
+		"negative queue timeout":  func(cfg *Config) { cfg.AuthLoginQueueTimeoutMillis = -1 },
+	}
+
+	for name, mutate := range tests {
+		t.Run(name, func(t *testing.T) {
+			cfg := validConfig()
+			mutate(&cfg)
+
+			if err := cfg.Validate(); err == nil {
+				t.Fatal("Validate() error = nil, want error")
+			}
+		})
+	}
+}
+
+func TestValidateRejectsInvalidChatEventConfig(t *testing.T) {
+	tests := map[string]func(*Config){
+		"negative workers":          func(cfg *Config) { cfg.ChatEventWorkers = -1 },
+		"non-positive queue size":   func(cfg *Config) { cfg.ChatEventQueueSize = 0 },
+		"negative publish timeout":  func(cfg *Config) { cfg.ChatEventPublishTimeoutMillis = -1 },
+		"negative shutdown timeout": func(cfg *Config) { cfg.ChatEventShutdownTimeoutMillis = -1 },
+		"negative room cache ttl":   func(cfg *Config) { cfg.ChatRoomAccessCacheTTLMillis = -1 },
+		"negative send max":         func(cfg *Config) { cfg.ChatSendMaxConcurrent = -1 },
 	}
 
 	for name, mutate := range tests {

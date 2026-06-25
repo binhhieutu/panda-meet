@@ -106,6 +106,8 @@ func mapRPCError(err error) error {
 	switch {
 	case errors.Is(err, ErrInvalidCredentials), errors.Is(err, ErrInvalidRefreshToken), errors.Is(err, ErrUnauthorized), errors.Is(err, platformauth.ErrInvalidToken):
 		return connect.NewError(connect.CodeUnauthenticated, err)
+	case errors.Is(err, ErrLoginOverloaded):
+		return connect.NewError(connect.CodeResourceExhausted, err)
 	case errors.Is(err, ErrUserNotFound):
 		return connect.NewError(connect.CodeNotFound, err)
 	case errors.Is(err, errBadRequest):

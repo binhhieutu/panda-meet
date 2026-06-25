@@ -11,12 +11,13 @@ import (
 
 // ServiceConfig contains dependencies and token lifetimes for Service.
 type ServiceConfig struct {
-	Users      UserRepository
-	Tokens     RefreshTokenRepository
-	TokenMaker *platformauth.TokenMaker
-	AccessTTL  time.Duration
-	RefreshTTL time.Duration
-	Now        func() time.Time
+	Users             UserRepository
+	Tokens            RefreshTokenRepository
+	TokenMaker        *platformauth.TokenMaker
+	AccessTTL         time.Duration
+	RefreshTTL        time.Duration
+	Now               func() time.Time
+	LoginBackpressure LoginBackpressureConfig
 }
 
 // Service coordinates login, refresh-token rotation, logout, and current-user lookup.
@@ -27,6 +28,7 @@ type Service struct {
 	accessTTL  time.Duration
 	refreshTTL time.Duration
 	now        func() time.Time
+	loginGate  *loginGate
 }
 
 // NewService builds an auth service from repository and token dependencies.
@@ -42,6 +44,7 @@ func NewService(config ServiceConfig) *Service {
 		accessTTL:  config.AccessTTL,
 		refreshTTL: config.RefreshTTL,
 		now:        now,
+		loginGate:  newLoginGate(config.LoginBackpressure),
 	}
 }
 
@@ -57,6 +60,11 @@ func (s *Service) Login(ctx context.Context, input LoginInput) (Session, error) 
 	if !user.Active {
 		return Session{}, ErrInvalidCredentials
 	}
+	release, err := s.loginGate.acquire(ctx)
+	if err != nil {
+		return Session{}, err
+	}
+	defer release()
 	if err := platformauth.VerifyPassword(user.PasswordHash, input.Password); err != nil {
 		return Session{}, ErrInvalidCredentials
 	}
