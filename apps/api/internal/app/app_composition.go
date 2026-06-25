@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -26,6 +27,7 @@ type authEntClient = *ent.Client
 
 type appDatabase interface {
 	authClient() authEntClient
+	Stats() sql.DBStats
 	Close() error
 }
 
@@ -54,10 +56,23 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		return nil, nil, fmt.Errorf("create token maker: %w", err)
 	}
 
-	db, err := deps.openDatabase(ctx, database.Config{URL: cfg.DatabaseURL})
+	dbConfig := database.Config{
+		URL:             cfg.DatabaseURL,
+		MaxOpenConns:    cfg.DBMaxOpenConns,
+		MaxIdleConns:    cfg.DBMaxIdleConns,
+		ConnMaxLifetime: time.Duration(cfg.DBConnMaxLifetimeSeconds) * time.Second,
+		ConnMaxIdleTime: time.Duration(cfg.DBConnMaxIdleTimeSeconds) * time.Second,
+	}
+	db, err := deps.openDatabase(ctx, dbConfig)
 	if err != nil {
 		return nil, nil, fmt.Errorf("open database: %w", err)
 	}
+	logger.Info("database pool configured",
+		slog.Int("max_open_conns", dbConfig.MaxOpenConns),
+		slog.Int("max_idle_conns", dbConfig.MaxIdleConns),
+		slog.Duration("conn_max_lifetime", dbConfig.ConnMaxLifetime),
+		slog.Duration("conn_max_idle_time", dbConfig.ConnMaxIdleTime),
+	)
 
 	authClient := db.authClient()
 	if authClient == nil {
@@ -126,9 +141,7 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 	cleanup := func() error {
 		return db.Close()
 	}
-	return NewRouter(
-		cfg,
-		logger,
+	routerOptions := []RouterOption{
 		WithAuthHandler(authHandler),
 		WithAuthRPCHandler(authRPCPath, authRPCHandler),
 		WithRPCHandler(memberRPCPath, memberRPCHandler),
@@ -137,7 +150,11 @@ func composeApp(ctx context.Context, cfg config.Config, logger *slog.Logger, dep
 		withWSHandler(chat.wsPath, chat.wsHandler),
 		WithRPCHandler(callRPCPath, callRPCHandler),
 		WithRPCHandler(recordingRPCPath, recordingRPCHandler),
-	), cleanup, nil
+	}
+	if cfg.Env == "local" {
+		routerOptions = append(routerOptions, WithDBStats(db.Stats))
+	}
+	return NewRouter(cfg, logger, routerOptions...), cleanup, nil
 }
 
 // openEntDatabase opens the configured Postgres database for Ent-backed modules.
@@ -155,6 +172,13 @@ func (d *entDatabase) authClient() authEntClient {
 		return nil
 	}
 	return d.handle.Client
+}
+
+func (d *entDatabase) Stats() sql.DBStats {
+	if d == nil || d.handle == nil {
+		return sql.DBStats{}
+	}
+	return d.handle.Stats()
 }
 
 // Close releases the database handle created during app composition.

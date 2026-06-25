@@ -7,10 +7,12 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/binhhieutu/panda-meet/apps/api/ent"
 	authmodule "github.com/binhhieutu/panda-meet/apps/api/internal/modules/auth"
 	platformauth "github.com/binhhieutu/panda-meet/apps/api/internal/platform/auth"
+	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/database"
 )
 
 func TestComposeAppRejectsInvalidTokenMaker(t *testing.T) {
@@ -188,5 +190,48 @@ func TestComposeAppMountsAuthRPCHandlerWithoutRealDatabase(t *testing.T) {
 
 	if rec.Code != http.StatusNoContent || !rpcCalled {
 		t.Fatalf("rpc status = %d called = %v, want 204 and called", rec.Code, rpcCalled)
+	}
+}
+
+func TestComposeAppPassesDatabasePoolConfig(t *testing.T) {
+	cfg := testCompositionConfig()
+	cfg.DBMaxOpenConns = 44
+	cfg.DBMaxIdleConns = 12
+	cfg.DBConnMaxLifetimeSeconds = 600
+	cfg.DBConnMaxIdleTimeSeconds = 90
+	fakeDB := &fakeAppDatabase{client: &ent.Client{}}
+	var got database.Config
+
+	router, cleanup, err := composeApp(context.Background(), cfg, testLogger(), runtimeDeps{
+		openDatabase: func(_ context.Context, cfg database.Config) (appDatabase, error) {
+			got = cfg
+			return fakeDB, nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("composeApp() error = %v", err)
+	}
+	defer func() {
+		if err := cleanup(); err != nil {
+			t.Fatalf("cleanup() error = %v", err)
+		}
+	}()
+	if router == nil {
+		t.Fatal("router is nil")
+	}
+	if got.URL != cfg.DatabaseURL {
+		t.Fatalf("database URL = %q, want %q", got.URL, cfg.DatabaseURL)
+	}
+	if got.MaxOpenConns != 44 {
+		t.Fatalf("MaxOpenConns = %d, want 44", got.MaxOpenConns)
+	}
+	if got.MaxIdleConns != 12 {
+		t.Fatalf("MaxIdleConns = %d, want 12", got.MaxIdleConns)
+	}
+	if got.ConnMaxLifetime != 600*time.Second {
+		t.Fatalf("ConnMaxLifetime = %s, want 10m0s", got.ConnMaxLifetime)
+	}
+	if got.ConnMaxIdleTime != 90*time.Second {
+		t.Fatalf("ConnMaxIdleTime = %s, want 1m30s", got.ConnMaxIdleTime)
 	}
 }
