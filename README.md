@@ -45,7 +45,7 @@ Start the foundation stack:
 rtk make panda-compose-up
 ```
 
-Apply the committed PostgreSQL migration, seed demo users, then run the API:
+Apply all committed PostgreSQL migrations in order, seed demo users, then run the API:
 
 ```powershell
 rtk make panda-db-migrate

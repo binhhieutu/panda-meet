@@ -42,6 +42,14 @@ func TestHandlerLoginInvalidCredentialsReturnsJSONError(t *testing.T) {
 	assertError(t, rec, http.StatusUnauthorized, "invalid_credentials")
 }
 
+func TestHandlerLoginOverloadedReturnsTooManyRequests(t *testing.T) {
+	rec := serveAuth(t, &fakeAuthService{err: ErrLoginOverloaded}, http.MethodPost, "/api/auth/login", map[string]string{
+		"workspace_id": uuid.New().String(), "email": "alice@panda.test", "password": "secret",
+	}, "")
+
+	assertError(t, rec, http.StatusTooManyRequests, "login_overloaded")
+}
+
 func TestHandlerRefreshReturnsSession(t *testing.T) {
 	user := testUser()
 	service := &fakeAuthService{session: Session{AccessToken: "access", RefreshToken: "next", User: user}}

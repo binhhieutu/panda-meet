@@ -81,6 +81,26 @@ func TestServiceLoginRejectsMissingUser(t *testing.T) {
 	}
 }
 
+func TestServiceLoginReturnsOverloadedWhenPasswordGateIsFull(t *testing.T) {
+	ctx := context.Background()
+	store := newFakeStore(t)
+	user := store.addUser(t, "alice@panda.test", "PandaMeet123!")
+	service := newTestService(t, store, time.Now())
+	holdPasswordGate(t, service)
+
+	_, err := service.Login(ctx, LoginInput{
+		WorkspaceID: user.WorkspaceID,
+		Email:       user.Email,
+		Password:    "PandaMeet123!",
+	})
+	if !errors.Is(err, ErrLoginOverloaded) {
+		t.Fatalf("Login() error = %v, want %v", err, ErrLoginOverloaded)
+	}
+	if len(store.tokens) != 0 {
+		t.Fatalf("stored refresh token count = %d, want 0", len(store.tokens))
+	}
+}
+
 func TestServiceRefreshRotatesRefreshToken(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 6, 22, 12, 0, 0, 0, time.UTC)

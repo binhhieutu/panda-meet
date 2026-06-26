@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	roompkg "github.com/binhhieutu/panda-meet/apps/api/internal/modules/room"
 	"github.com/google/uuid"
@@ -75,6 +76,131 @@ func TestServiceSendMessageMapsRoomAccessErrors(t *testing.T) {
 				t.Fatalf("CreateMessage() calls = %d, want 0", repo.createCalls)
 			}
 		})
+	}
+}
+
+func TestServiceSendMessageCachesSuccessfulRoomAccess(t *testing.T) {
+	repo := &fakeMessageRepository{}
+	rooms := &fakeRoomLookup{}
+	service := newChatServiceForTestWithRoomAccessCache(t, repo, rooms, time.Minute)
+
+	for i := 0; i < 2; i++ {
+		if _, err := service.SendMessage(context.Background(), SendMessageInput{
+			WorkspaceID: testWorkspaceID, RoomID: testRoomID, SenderID: testUserID, Body: "hello",
+		}); err != nil {
+			t.Fatalf("SendMessage(%d) error = %v", i, err)
+		}
+	}
+
+	if rooms.calls != 1 {
+		t.Fatalf("room lookup calls = %d, want 1 cached lookup", rooms.calls)
+	}
+	if repo.createCalls != 2 {
+		t.Fatalf("CreateMessage() calls = %d, want 2", repo.createCalls)
+	}
+}
+
+func TestServiceSendMessageDoesNotCacheRoomAccessErrors(t *testing.T) {
+	repo := &fakeMessageRepository{}
+	rooms := &fakeRoomLookup{err: roompkg.ErrForbidden}
+	service := newChatServiceForTestWithRoomAccessCache(t, repo, rooms, time.Minute)
+
+	for i := 0; i < 2; i++ {
+		_, err := service.SendMessage(context.Background(), SendMessageInput{
+			WorkspaceID: testWorkspaceID, RoomID: testRoomID, SenderID: testUserID, Body: "hello",
+		})
+		if !errors.Is(err, ErrForbidden) {
+			t.Fatalf("SendMessage(%d) error = %v, want %v", i, err, ErrForbidden)
+		}
+	}
+
+	if rooms.calls != 2 {
+		t.Fatalf("room lookup calls = %d, want errors to bypass cache", rooms.calls)
+	}
+	if repo.createCalls != 0 {
+		t.Fatalf("CreateMessage() calls = %d, want 0", repo.createCalls)
+	}
+}
+
+func TestServiceSendMessageRefreshesExpiredRoomAccessCache(t *testing.T) {
+	repo := &fakeMessageRepository{}
+	rooms := &fakeRoomLookup{}
+	now := testMessageCreatedAt
+	service, err := NewService(ServiceConfig{
+		Messages:           repo,
+		Rooms:              rooms,
+		Now:                func() time.Time { return now },
+		NewID:              func() uuid.UUID { return testMessageID },
+		RoomAccessCacheTTL: time.Second,
+	})
+	if err != nil {
+		t.Fatalf("NewService() error = %v", err)
+	}
+
+	for i := 0; i < 2; i++ {
+		if _, err := service.SendMessage(context.Background(), SendMessageInput{
+			WorkspaceID: testWorkspaceID, RoomID: testRoomID, SenderID: testUserID, Body: "hello",
+		}); err != nil {
+			t.Fatalf("SendMessage(%d) error = %v", i, err)
+		}
+		now = now.Add(2 * time.Second)
+	}
+
+	if rooms.calls != 2 {
+		t.Fatalf("room lookup calls = %d, want expired cache to refresh", rooms.calls)
+	}
+}
+
+func TestServiceSendMessageLimitsConcurrentPersistence(t *testing.T) {
+	repo := &blockingMessageRepository{
+		started: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	service, err := NewService(ServiceConfig{
+		Messages:          repo,
+		Rooms:             &fakeRoomLookup{},
+		Now:               func() time.Time { return testMessageCreatedAt },
+		NewID:             func() uuid.UUID { return testMessageID },
+		SendMaxConcurrent: 1,
+	})
+	if err != nil {
+		t.Fatalf("NewService() error = %v", err)
+	}
+
+	firstDone := make(chan error, 1)
+	go func() {
+		_, err := service.SendMessage(context.Background(), SendMessageInput{
+			WorkspaceID: testWorkspaceID, RoomID: testRoomID, SenderID: testUserID, Body: "first",
+		})
+		firstDone <- err
+	}()
+	select {
+	case <-repo.started:
+	case <-time.After(time.Second):
+		t.Fatal("timed out waiting for first create to start")
+	}
+
+	secondEntered := make(chan struct{})
+	go func() {
+		_, _ = service.SendMessage(context.Background(), SendMessageInput{
+			WorkspaceID: testWorkspaceID, RoomID: testRoomID, SenderID: testUserID, Body: "second",
+		})
+		close(secondEntered)
+	}()
+	select {
+	case <-secondEntered:
+		t.Fatal("second SendMessage completed while first persistence still held the only slot")
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	close(repo.release)
+	if err := <-firstDone; err != nil {
+		t.Fatalf("first SendMessage() error = %v", err)
+	}
+	select {
+	case <-secondEntered:
+	case <-time.After(time.Second):
+		t.Fatal("timed out waiting for second SendMessage to complete after release")
 	}
 }
 

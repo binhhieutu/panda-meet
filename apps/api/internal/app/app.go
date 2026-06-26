@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -16,6 +18,7 @@ type routerDeps struct {
 	authHandler http.Handler
 	rpcHandlers []rpcHandlerMount
 	wsHandler   rpcHandlerMount
+	dbStats     func() sql.DBStats
 }
 
 type rpcHandlerMount struct {
@@ -53,6 +56,13 @@ func WithWSHandler(handler http.Handler) RouterOption {
 	return withWSHandler("/ws", handler)
 }
 
+// WithDBStats mounts local database pool stats when APP_ENV is local.
+func WithDBStats(stats func() sql.DBStats) RouterOption {
+	return func(deps *routerDeps) {
+		deps.dbStats = stats
+	}
+}
+
 func withWSHandler(path string, handler http.Handler) RouterOption {
 	return func(deps *routerDeps) {
 		deps.wsHandler = rpcHandlerMount{path: path, handler: handler}
@@ -86,6 +96,14 @@ func NewRouter(cfg config.Config, logger *slog.Logger, options ...RouterOption) 
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("ready\n"))
 	})
+	if cfg.Env == "local" && deps.dbStats != nil {
+		mux.HandleFunc("GET /debug/dbstats", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(deps.dbStats()); err != nil {
+				http.Error(w, "encode db stats", http.StatusInternalServerError)
+			}
+		})
+	}
 	return httpx.RequestIDMiddleware(logRequests(logger, mux))
 }
 

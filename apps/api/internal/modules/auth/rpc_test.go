@@ -189,6 +189,7 @@ func TestRPCMapsAuthErrors(t *testing.T) {
 		{name: "invalid refresh", err: ErrInvalidRefreshToken, code: connect.CodeUnauthenticated},
 		{name: "unauthorized", err: ErrUnauthorized, code: connect.CodeUnauthenticated},
 		{name: "not found", err: ErrUserNotFound, code: connect.CodeNotFound},
+		{name: "login overloaded", err: ErrLoginOverloaded, code: connect.CodeResourceExhausted},
 		{name: "internal", err: errors.New("boom-secret"), code: connect.CodeInternal},
 	}
 

@@ -155,7 +155,21 @@ func newTestService(t *testing.T, store *fakeStore, now time.Time) *Service {
 		AccessTTL:  testAccessTTL,
 		RefreshTTL: testRefreshTTL,
 		Now:        func() time.Time { return now },
+		LoginBackpressure: LoginBackpressureConfig{
+			MaxConcurrent: 1,
+			QueueLimit:    0,
+			QueueTimeout:  time.Millisecond,
+		},
 	})
+}
+
+func holdPasswordGate(t *testing.T, service *Service) {
+	t.Helper()
+	release, err := service.loginGate.acquire(context.Background())
+	if err != nil {
+		t.Fatalf("loginGate.acquire() error = %v", err)
+	}
+	t.Cleanup(release)
 }
 
 func assertTokenSubject(t *testing.T, service *Service, token string, user User) {

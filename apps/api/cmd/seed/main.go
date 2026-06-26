@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/database"
 	"github.com/binhhieutu/panda-meet/apps/api/internal/platform/seed"
@@ -27,7 +28,13 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	handle, err := database.Open(ctx, database.Config{URL: cfg.DatabaseURL})
+	handle, err := database.Open(ctx, database.Config{
+		URL:             cfg.DatabaseURL,
+		MaxOpenConns:    4,
+		MaxIdleConns:    2,
+		ConnMaxLifetime: 30 * time.Minute,
+		ConnMaxIdleTime: 5 * time.Minute,
+	})
 	if err != nil {
 		slog.Error("open database", slog.String("error", err.Error()))
 		os.Exit(1)

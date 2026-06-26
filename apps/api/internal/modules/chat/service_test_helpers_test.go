@@ -3,6 +3,7 @@ package chat
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -50,6 +51,25 @@ func (r *fakeMessageRepository) ListMessages(_ context.Context, query ListMessag
 		return nil, r.listErr
 	}
 	return r.messages, nil
+}
+
+type blockingMessageRepository struct {
+	started chan struct{}
+	release chan struct{}
+	once    sync.Once
+}
+
+func (r *blockingMessageRepository) CreateMessage(_ context.Context, input CreateMessageInput) (Message, error) {
+	r.once.Do(func() { close(r.started) })
+	<-r.release
+	return Message{
+		ID: input.ID, WorkspaceID: input.WorkspaceID, RoomID: input.RoomID,
+		SenderID: input.SenderID, Body: input.Body, CreatedAt: input.CreatedAt,
+	}, nil
+}
+
+func (r *blockingMessageRepository) ListMessages(context.Context, ListMessagesQuery) ([]Message, error) {
+	return nil, nil
 }
 
 type fakeRoomLookup struct {
@@ -105,6 +125,26 @@ func newChatServiceForTestWithEvents(
 		Now:      func() time.Time { return testMessageCreatedAt },
 		NewID:    func() uuid.UUID { return testMessageID },
 		Events:   events,
+	})
+	if err != nil {
+		t.Fatalf("NewService() error = %v", err)
+	}
+	return service
+}
+
+func newChatServiceForTestWithRoomAccessCache(
+	t *testing.T,
+	messages MessageRepository,
+	rooms RoomLookup,
+	ttl time.Duration,
+) *Service {
+	t.Helper()
+	service, err := NewService(ServiceConfig{
+		Messages:           messages,
+		Rooms:              rooms,
+		Now:                func() time.Time { return testMessageCreatedAt },
+		NewID:              func() uuid.UUID { return testMessageID },
+		RoomAccessCacheTTL: ttl,
 	})
 	if err != nil {
 		t.Fatalf("NewService() error = %v", err)

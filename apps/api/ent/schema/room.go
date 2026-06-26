@@ -8,6 +8,7 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 	"github.com/google/uuid"
 )
 
@@ -31,6 +32,13 @@ func (Room) Annotations() []schema.Annotation {
 		entsql.Checks(map[string]string{
 			"rooms_type_check": "type IN ('direct', 'group')",
 		}),
+	}
+}
+
+func (Room) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("workspace_id", "created_at", "id").
+			StorageKey("rooms_workspace_id_created_at_id"),
 	}
 }
 

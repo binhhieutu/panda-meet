@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"io"
 	"log/slog"
 
@@ -53,10 +54,15 @@ func failOpenDatabase(err error) func(context.Context, database.Config) (appData
 type fakeAppDatabase struct {
 	closeCalls int
 	client     authEntClient
+	stats      sql.DBStats
 }
 
 func (d *fakeAppDatabase) authClient() authEntClient {
 	return d.client
+}
+
+func (d *fakeAppDatabase) Stats() sql.DBStats {
+	return d.stats
 }
 
 func (d *fakeAppDatabase) Close() error {

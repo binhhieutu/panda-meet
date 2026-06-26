@@ -8,6 +8,7 @@ import (
 )
 
 const initMigrationFile = "202606220001_init.sql"
+const roomReadIndexesMigrationFile = "202606250001_room_read_indexes.sql"
 
 func TestInitialMigrationDefinesCoreTables(t *testing.T) {
 	sql := readInitialMigration(t)
@@ -40,6 +41,18 @@ func TestInitialMigrationDefinesGeneratedIndexesAndUniques(t *testing.T) {
 		"CREATE UNIQUE INDEX recordings_egress_id_key ON recordings (egress_id)",
 		"CREATE UNIQUE INDEX refresh_tokens_token_hash_key ON refresh_tokens (token_hash)",
 		"CREATE UNIQUE INDEX refresh_tokens_replaced_by_token_id_key ON refresh_tokens (replaced_by_token_id)",
+	} {
+		requireSQLFragment(t, sql, fragment)
+	}
+}
+
+func TestRoomReadIndexesMigrationDefinesHotPathIndexes(t *testing.T) {
+	sql := normalizeSQL(readMigrationFile(t, roomReadIndexesMigrationFile))
+
+	for _, fragment := range []string{
+		"-- atlas:txmode none",
+		"CREATE INDEX CONCURRENTLY room_members_user_id_room_id ON room_members (user_id, room_id)",
+		"CREATE INDEX CONCURRENTLY rooms_workspace_id_created_at_id ON rooms (workspace_id, created_at, id)",
 	} {
 		requireSQLFragment(t, sql, fragment)
 	}
